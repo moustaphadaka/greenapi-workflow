@@ -1,0 +1,39 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {"attributes": []},
+      "scopeSpans": [
+        {
+          "scope": {"name": "greenapi-fixture"},
+          "spans": [
+            {
+              "traceId": "00000000000000000000000000000002",
+              "spanId": "0000000000000011",
+              "name": "GET /widgets/{widgetId}",
+              "kind": 2,
+              "startTimeUnixNano": "3000000",
+              "endTimeUnixNano": "4000000",
+              "attributes": [
+                {"key": "http.method", "value": {"stringValue": "GET"}},
+                {"key": "http.status_code", "value": {"intValue": "200"}}
+              ]
+            },
+            {
+              "traceId": "00000000000000000000000000000002",
+              "spanId": "0000000000000012",
+              "parentSpanId": "0000000000000011",
+              "name": "SELECT widgets",
+              "kind": 1,
+              "startTimeUnixNano": "3200000",
+              "endTimeUnixNano": "3250000",
+              "attributes": [
+                {"key": "db.system", "value": {"stringValue": "h2"}},
+                {"key": "db.statement", "value": {"stringValue": "SELECT id, name FROM widgets"}}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+arazzo: 1.0.1
+info:
+  title: Widget journey
+  version: 1.0.0
+sourceDescriptions:
+  - name: widgets
+    type: openapi
+    url: openapi.yaml
+workflows:
+  - workflowId: getWidget
+    inputs:
+      type: object
+      properties:
+        widgetId:
+          type: string
+    steps:
+      - stepId: fetchWidget
+        operationId: widgets.getWidget
+        parameters:
+          - name: path.widgetId
+            value: $inputs.widgetId
+        successCriteria:
+          - condition: $statusCode == 200
+        outputs:
+          widgetId: $response.body#/id

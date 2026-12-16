@@ -1,0 +1,49 @@
+{
+  "log": {
+    "version": "1.2",
+    "creator": {
+      "name": "greenapi-test",
+      "version": "0.1.0"
+    },
+    "entries": [
+      {
+        "startedDateTime": "2026-12-16T12:00:00.000Z",
+        "time": 12,
+        "request": {
+          "method": "GET",
+          "url": "http://127.0.0.1:8081/widgets/widget-1",
+          "httpVersion": "HTTP/1.1",
+          "cookies": [],
+          "headers": [
+            {"name": "Accept", "value": "application/json"},
+            {"name": "Authorization", "value": "[REDACTED]"}
+          ],
+          "queryString": [],
+          "headersSize": -1,
+          "bodySize": 0
+        },
+        "response": {
+          "status": 200,
+          "statusText": "OK",
+          "httpVersion": "HTTP/1.1",
+          "cookies": [],
+          "headers": [
+            {"name": "Content-Type", "value": "application/json"},
+            {"name": "ETag", "value": "\"widget-v1\""},
+            {"name": "Cache-Control", "value": "max-age=60"}
+          ],
+          "content": {
+            "size": 28,
+            "mimeType": "application/json",
+            "text": "{\"id\":\"widget-1\",\"name\":\"A\"}"
+          },
+          "redirectURL": "",
+          "headersSize": -1,
+          "bodySize": 28
+        },
+        "cache": {},
+        "timings": {"send": 1, "wait": 10, "receive": 1}
+      }
+    ]
+  }
+}
