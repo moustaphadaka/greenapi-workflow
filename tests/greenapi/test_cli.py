@@ -1,0 +1,63 @@
+from __future__ import annotations
+
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class CliTests(unittest.TestCase):
+    def run_cli(self, *args: str, cwd: Path = ROOT) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, "-m", "greenapi", *args],
+            cwd=cwd,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+
+    def test_version_command(self) -> None:
+        result = self.run_cli("version")
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout.strip(), "0.1.0")
+
+    def test_validates_configuration(self) -> None:
+        result = self.run_cli(
+            "--config",
+            str(ROOT / "tests/fixtures/greenapi.yaml"),
+            "config",
+            "validate",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_rejects_missing_configuration(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            result = self.run_cli(
+                "--config",
+                "missing.yaml",
+                "config",
+                "validate",
+                cwd=Path(temporary_directory),
+            )
+        self.assertEqual(result.returncode, 5)
+        self.assertIn("Cannot read configuration file", result.stderr)
+
+    def test_rejects_unsupported_configuration_version(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            config_path = Path(temporary_directory) / "greenapi.yaml"
+            config_path.write_text("version: 2\n", encoding="utf-8")
+            result = self.run_cli(
+                "--config",
+                str(config_path),
+                "config",
+                "validate",
+            )
+        self.assertEqual(result.returncode, 5)
+        self.assertIn("must set version: 1", result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main()
