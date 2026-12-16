@@ -15,6 +15,7 @@ from greenapi.plugins import (
     Registry,
     load_plugins,
 )
+from greenapi.run_store import RunStoreError, create_run_directory
 
 
 EXIT_INVALID_INPUT = 5
@@ -172,6 +173,22 @@ def _print_plugins(registry: Registry, as_json: bool) -> int:
 
 
 def _run_stages(args: argparse.Namespace, config: LoadedConfig, only: list[str] | None) -> int:
+    report_root = args.run_dir or Path(config.values["report"]["dir"])
+    try:
+        run = create_run_directory(
+            report_root,
+            config,
+            tool_version=__version__,
+        )
+    except RunStoreError as error:
+        print(str(error), file=sys.stderr)
+        return 6
+
+    def finish_with_error(error: Exception, exit_code: int) -> int:
+        print(str(error), file=sys.stderr)
+        run.finalize(exit_code, reasons=[str(error)])
+        return exit_code
+
     try:
         registry = _plugin_registry(config)
         disabled = [
@@ -185,18 +202,17 @@ def _run_stages(args: argparse.Namespace, config: LoadedConfig, only: list[str] 
             to_stage=args.to_stage,
             context={
                 "config": config.values,
-                "run_dir": str(args.run_dir) if args.run_dir else None,
+                "run_dir": str(run.path),
                 "resume": str(args.resume) if args.resume else None,
                 "baseline": str(args.baseline) if args.baseline else None,
             },
+            on_stage_complete=run.record_stage,
         )
-    except PluginNotFoundError as error:
-        print(str(error), file=sys.stderr)
-        return 6
     except (ImportError, PluginError) as error:
-        print(str(error), file=sys.stderr)
-        return EXIT_INVALID_INPUT
+        exit_code = 6 if isinstance(error, PluginNotFoundError) else EXIT_INVALID_INPUT
+        return finish_with_error(error, exit_code)
 
+    run.finalize(result.exit_code, observers={"runner": "ok"})
     stage_results = [
         {
             "stage": name,
@@ -208,8 +224,19 @@ def _run_stages(args: argparse.Namespace, config: LoadedConfig, only: list[str] 
         for name, stage in result.stages
     ]
     if args.json:
-        print(json.dumps({"stages": stage_results, "exit_code": result.exit_code}, indent=2))
+        print(
+            json.dumps(
+                {
+                    "run_id": run.run_id,
+                    "run_dir": str(run.path),
+                    "stages": stage_results,
+                    "exit_code": result.exit_code,
+                },
+                indent=2,
+            )
+        )
     else:
+        print(f"Run directory: {run.path}")
         for stage in stage_results:
             print(f"{stage['stage']}: {stage['status']} - {stage['message']}")
             if stage["next_command"]:

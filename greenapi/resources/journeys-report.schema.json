@@ -1,0 +1,277 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GreenAPI journeys report",
+  "type": "object",
+  "required": ["schema", "tool", "run", "methodology", "endpoints", "journeys", "microcks", "adr", "verdict"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"type": "string", "enum": ["greenapi.journeys/v1"]},
+    "tool": {
+      "type": "object",
+      "required": ["name", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "enum": ["greenapi"]},
+        "version": {"type": "string"}
+      }
+    },
+    "run": {
+      "type": "object",
+      "required": ["id", "profile", "timestamp", "fallback", "partial", "observers"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string"},
+        "profile": {"type": "string", "enum": ["local", "demo", "ci", "lab"]},
+        "timestamp": {"type": "string"},
+        "fallback": {"type": "boolean"},
+        "partial": {"type": "boolean"},
+        "observers": {
+          "type": "object",
+          "required": ["runner", "recorder", "traces", "microcks"],
+          "additionalProperties": false,
+          "properties": {
+            "runner": {"type": "string", "enum": ["ok", "skipped", "failed", "shared"]},
+            "recorder": {"type": "string", "enum": ["ok", "skipped", "failed", "shared"]},
+            "traces": {"type": "string", "enum": ["ok", "skipped", "failed", "shared"]},
+            "microcks": {"type": "string", "enum": ["ok", "skipped", "failed", "shared"]}
+          }
+        }
+      }
+    },
+    "methodology": {
+      "type": "object",
+      "required": ["functional_unit", "network_kwh_per_gb", "server_power_w", "carbon_intensity_g_per_kwh", "mock_wh_per_call", "embodied"],
+      "additionalProperties": false,
+      "properties": {
+        "functional_unit": {"type": "string"},
+        "network_kwh_per_gb": {"type": "object"},
+        "server_power_w": {"type": "object"},
+        "carbon_intensity_g_per_kwh": {"type": "object"},
+        "mock_wh_per_call": {"type": "number"},
+        "embodied": {"type": "string"}
+      }
+    },
+    "endpoints": {
+      "type": "object",
+      "required": ["status", "score", "min_score", "report", "dashboard"],
+      "additionalProperties": false,
+      "properties": {
+        "status": {"type": "string", "enum": ["ok", "skipped", "failed"]},
+        "score": {
+          "type": ["object", "null"],
+          "required": ["total", "max"],
+          "additionalProperties": false,
+          "properties": {
+            "total": {"type": "number"},
+            "max": {"type": "number"}
+          }
+        },
+        "min_score": {"type": ["number", "null"]},
+        "report": {"type": ["string", "null"]},
+        "dashboard": {"type": ["string", "null"]}
+      }
+    },
+    "journeys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "origin", "status", "runs", "metrics", "footprint", "steps", "signals", "budget"],
+        "additionalProperties": true,
+        "properties": {
+          "id": {"type": "string"},
+          "origin": {"type": "string", "enum": ["arazzo", "generated"]},
+          "status": {"type": "string", "enum": ["completed", "failed"]},
+          "runs": {"type": "integer"},
+          "metrics": {
+            "type": "object",
+            "required": ["external_calls", "internal_calls", "db_calls", "fan_out", "wire_bytes", "decoded_bytes", "latency_ms", "exclusive_ms"],
+            "additionalProperties": false,
+            "properties": {
+              "external_calls": {"type": "number"},
+              "internal_calls": {"type": "number"},
+              "db_calls": {"type": "number"},
+              "fan_out": {"type": "number"},
+              "wire_bytes": {"type": "number"},
+              "decoded_bytes": {"type": "number"},
+              "latency_ms": {"type": "number"},
+              "exclusive_ms": {"type": "number"}
+            }
+          },
+          "footprint": {
+            "type": "object",
+            "required": ["energy_wh", "carbon_g"],
+            "additionalProperties": false,
+            "properties": {
+              "energy_wh": {
+                "type": "object",
+                "required": ["value", "low", "high"],
+                "additionalProperties": false,
+                "properties": {
+                  "value": {"type": "number"},
+                  "low": {"type": "number"},
+                  "high": {"type": "number"}
+                }
+              },
+              "carbon_g": {
+                "type": "object",
+                "required": ["value", "low", "high"],
+                "additionalProperties": false,
+                "properties": {
+                  "value": {"type": "number"},
+                  "low": {"type": "number"},
+                  "high": {"type": "number"}
+                }
+              }
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["stepId", "operation", "status", "attempts", "trace_id", "span_id", "wire_bytes", "latency_ms", "internal_calls"],
+              "additionalProperties": true,
+              "properties": {
+                "stepId": {"type": "string"},
+                "operation": {"type": "string"},
+                "status": {"type": "integer"},
+                "attempts": {"type": "integer"},
+                "trace_id": {"type": ["string", "null"]},
+                "span_id": {"type": ["string", "null"]},
+                "wire_bytes": {"type": "number"},
+                "latency_ms": {"type": "number"},
+                "internal_calls": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["service", "operation", "kind", "correlation", "wire_bytes", "decoded_bytes", "latency_ms", "fields_total", "fields_used"],
+                    "additionalProperties": true,
+                    "properties": {
+                      "service": {"type": "string"},
+                      "operation": {"type": "string"},
+                      "kind": {"type": "string", "enum": ["http", "db"]},
+                      "correlation": {"type": "string", "enum": ["traceparent", "header", "time-window"]},
+                      "wire_bytes": {"type": "number"},
+                      "decoded_bytes": {"type": "number"},
+                      "latency_ms": {"type": "number"},
+                      "fields_total": {"type": "integer"},
+                      "fields_used": {"type": "array", "items": {"type": "string"}}
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "kind", "confidence", "assessable", "anchors", "extension", "evidence", "savings", "recommendation"],
+              "additionalProperties": true,
+              "properties": {
+                "id": {"type": "string"},
+                "kind": {"type": "string"},
+                "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
+                "assessable": {"type": "boolean"},
+                "anchors": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["rule", "title", "relation", "source"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "rule": {"type": "string"},
+                      "title": {"type": "string"},
+                      "relation": {"type": "string", "enum": ["covered", "related", "listed"]},
+                      "source": {"type": "string"}
+                    }
+                  }
+                },
+                "extension": {"type": "boolean"},
+                "evidence": {"type": "object"},
+                "savings": {
+                  "type": "object",
+                  "required": ["calls", "bytes", "ms"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "calls": {"type": "number"},
+                    "bytes": {"type": "number"},
+                    "ms": {"type": "number"}
+                  }
+                },
+                "recommendation": {
+                  "type": "object",
+                  "required": ["action", "parameters", "priority", "adr_template"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "action": {"type": "string"},
+                    "parameters": {"type": "object"},
+                    "priority": {"type": "string", "enum": ["high", "medium", "low"]},
+                    "adr_template": {"type": ["string", "null"]}
+                  }
+                }
+              }
+            }
+          },
+          "simulation": {
+            "type": ["object", "null"],
+            "required": ["variant", "level", "baseline_plan", "optimised_plan", "before", "after", "delta", "not_modelled", "projected_budget"],
+            "additionalProperties": false,
+            "properties": {
+              "variant": {"type": "string"},
+              "level": {"type": "string"},
+              "baseline_plan": {"type": "string"},
+              "optimised_plan": {"type": "string"},
+              "before": {"type": "object"},
+              "after": {"type": "object"},
+              "delta": {"type": "object"},
+              "not_modelled": {"type": "array", "items": {"type": "string"}},
+              "projected_budget": {"type": "object"}
+            }
+          },
+          "budget": {
+            "type": "object",
+            "required": ["status", "rules", "baseline", "regressions"],
+            "additionalProperties": false,
+            "properties": {
+              "status": {"type": "string", "enum": ["passed", "failed", "not_configured"]},
+              "rules": {"type": "array"},
+              "baseline": {"type": ["object", "null"]},
+              "regressions": {"type": "array"}
+            }
+          }
+        }
+      }
+    },
+    "microcks": {
+      "type": "object",
+      "required": ["version", "instance", "imported", "invocations_delta", "cross_check"],
+      "additionalProperties": false,
+      "properties": {
+        "version": {"type": ["string", "null"]},
+        "instance": {"type": ["string", "null"]},
+        "imported": {"type": "array"},
+        "invocations_delta": {"type": "object"},
+        "cross_check": {"type": "string", "enum": ["match", "mismatch", "unreliable", "skipped"]}
+      }
+    },
+    "adr": {
+      "type": "object",
+      "required": ["status", "results"],
+      "additionalProperties": false,
+      "properties": {
+        "status": {"type": "string", "enum": ["ok", "skipped", "failed"]},
+        "results": {"type": "array"}
+      }
+    },
+    "verdict": {
+      "type": "object",
+      "required": ["status", "exit_code", "reasons"],
+      "additionalProperties": false,
+      "properties": {
+        "status": {"type": "string", "enum": ["passed", "failed"]},
+        "exit_code": {"type": "integer"},
+        "reasons": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}

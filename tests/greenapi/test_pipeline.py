@@ -41,6 +41,7 @@ class PipelineTests(unittest.TestCase):
 
     def test_runs_in_order_and_combines_gate_exit_codes(self) -> None:
         calls: list[str] = []
+        completed: list[str] = []
         registry = Registry()
         for name, code in (("endpoints", 1), ("record", 2), ("mock", 3)):
             registry.register(
@@ -52,9 +53,11 @@ class PipelineTests(unittest.TestCase):
         result = run_pipeline(
             registry,
             only=["mock", "record", "endpoints"],
+            on_stage_complete=lambda name, *_: completed.append(name),
         )
 
         self.assertEqual(calls, ["endpoints", "record", "mock"])
+        self.assertEqual(completed, calls)
         self.assertEqual(result.exit_code, 3)
 
     def test_failed_stage_stops_pipeline_and_uses_environment_exit_code(self) -> None:

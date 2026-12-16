@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Mapping, Sequence
+from datetime import datetime, timezone
+from typing import Any, Callable, Mapping, Sequence
 
 from greenapi.plugins import PluginError, Registry, StageResult
 
@@ -63,6 +64,9 @@ def run_pipeline(
     from_stage: str | None = None,
     to_stage: str | None = None,
     context: Mapping[str, Any] | None = None,
+    on_stage_complete: (
+        Callable[[str, StageResult, datetime, datetime], None] | None
+    ) = None,
 ) -> PipelineResult:
     stages_to_run = select_stages(
         only=only,
@@ -81,9 +85,13 @@ def run_pipeline(
         run = getattr(stage, "run", None)
         if not callable(run):
             raise PluginError(f"Stage {name!r} does not expose run(context).")
+        started_at = datetime.now(timezone.utc)
         result = run(run_context)
+        ended_at = datetime.now(timezone.utc)
         if not isinstance(result, StageResult):
             raise PluginError(f"Stage {name!r} did not return a StageResult.")
+        if on_stage_complete is not None:
+            on_stage_complete(name, result, started_at, ended_at)
         if result.exit_code not in {0, 1, 2, 3, 4, 5, 6, 130}:
             raise PluginError(
                 f"Stage {name!r} returned unsupported exit code {result.exit_code}."

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import subprocess
 import sys
 import tempfile
@@ -89,15 +90,25 @@ class CliTests(unittest.TestCase):
         self.assertIn("No plugins registered.", result.stdout)
 
     def test_run_reports_unavailable_stage_as_environment_failure(self) -> None:
-        result = self.run_cli(
-            "--config",
-            str(ROOT / "tests/fixtures/greenapi.yaml"),
-            "run",
-            "--only",
-            "endpoints",
-        )
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            reports_root = Path(temporary_directory) / "reports"
+            result = self.run_cli(
+                "--config",
+                str(ROOT / "tests/fixtures/greenapi.yaml"),
+                "--run-dir",
+                str(reports_root),
+                "run",
+                "--only",
+                "endpoints",
+            )
+            latest = json.loads((reports_root / "latest.json").read_text())
+            manifest = json.loads(
+                (reports_root / latest["path"] / "run.json").read_text()
+            )
+
         self.assertEqual(result.returncode, 6)
         self.assertIn("stage:endpoints is not registered", result.stderr)
+        self.assertEqual(manifest["exit_code"], 6)
 
 
 if __name__ == "__main__":

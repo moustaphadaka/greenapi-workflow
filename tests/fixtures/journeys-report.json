@@ -1,0 +1,117 @@
+{
+  "schema": "greenapi.journeys/v1",
+  "tool": {
+    "name": "greenapi",
+    "version": "0.1.0"
+  },
+  "run": {
+    "id": "20261216-120000-ci",
+    "profile": "ci",
+    "timestamp": "2026-12-16T12:00:00Z",
+    "fallback": false,
+    "partial": false,
+    "observers": {
+      "runner": "ok",
+      "recorder": "ok",
+      "traces": "skipped",
+      "microcks": "ok"
+    }
+  },
+  "methodology": {
+    "functional_unit": "completed journey",
+    "network_kwh_per_gb": {},
+    "server_power_w": {},
+    "carbon_intensity_g_per_kwh": {},
+    "mock_wh_per_call": 0,
+    "embodied": "excluded; deviation from ISO/IEC 21031, which requires embodied emissions"
+  },
+  "endpoints": {
+    "status": "ok",
+    "score": {
+      "total": 90,
+      "max": 100
+    },
+    "min_score": 80,
+    "report": "endpoints/latest-report.json",
+    "dashboard": "endpoints/index.html"
+  },
+  "journeys": [
+    {
+      "id": "getQuote",
+      "origin": "arazzo",
+      "status": "completed",
+      "runs": 1,
+      "metrics": {
+        "external_calls": 1,
+        "internal_calls": 1,
+        "db_calls": 0,
+        "fan_out": 1,
+        "wire_bytes": 64,
+        "decoded_bytes": 64,
+        "latency_ms": 120,
+        "exclusive_ms": 100
+      },
+      "footprint": {
+        "energy_wh": {
+          "value": 0,
+          "low": 0,
+          "high": 0
+        },
+        "carbon_g": {
+          "value": 0,
+          "low": 0,
+          "high": 0
+        }
+      },
+      "steps": [
+        {
+          "stepId": "s1",
+          "operation": "GET /quotes",
+          "status": 200,
+          "attempts": 1,
+          "trace_id": "00000000000000000000000000000001",
+          "span_id": "0000000000000001",
+          "wire_bytes": 64,
+          "latency_ms": 120,
+          "internal_calls": [
+            {
+              "service": "pricing",
+              "operation": "GET /prices/{id}",
+              "kind": "http",
+              "correlation": "traceparent",
+              "wire_bytes": 32,
+              "decoded_bytes": 32,
+              "latency_ms": 60,
+              "fields_total": 1,
+              "fields_used": ["/price"]
+            }
+          ]
+        }
+      ],
+      "signals": [],
+      "simulation": null,
+      "budget": {
+        "status": "not_configured",
+        "rules": [],
+        "baseline": null,
+        "regressions": []
+      }
+    }
+  ],
+  "microcks": {
+    "version": "1.16.0",
+    "instance": "run-scoped",
+    "imported": [],
+    "invocations_delta": {},
+    "cross_check": "match"
+  },
+  "adr": {
+    "status": "skipped",
+    "results": []
+  },
+  "verdict": {
+    "status": "passed",
+    "exit_code": 0,
+    "reasons": []
+  }
+}
