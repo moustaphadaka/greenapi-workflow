@@ -1,3 +1,98 @@
 version: 1
+profile: local
 project:
-  name: test-journey
+  name: quote-journey
+target:
+  url: "http://127.0.0.1:8081"
+  openapi: null
+  java_agent: true
+  auth:
+    bearer_env: null
+  start:
+    command: null
+    env: {}
+    health: /actuator/health
+    timeout_s: 90
+dependencies:
+  - name: pricing
+    contract: contracts/pricing.openapi.yaml
+    mode: mock
+    url: null
+    env: PRICING_API_URL
+journeys:
+  - id: getQuote
+    arazzo: null
+    inputs: journeys/getQuote.inputs.yaml
+    repeat: 3
+record:
+  source: auto
+  command: null
+  har: null
+  timeout_s: 120
+stages:
+  endpoints: true
+  record: true
+  mock: true
+  model: true
+  replay: true
+  analyze: true
+  simulate: true
+  gate: true
+endpoints:
+  min_score: null
+  repeat: 3
+services:
+  runtime: auto
+  microcks:
+    mode: auto
+    url: null
+    allow_import_on_named: false
+  collector:
+    mode: auto
+  ports: {}
+analysis:
+  min_confidence: high
+  signals: {}
+methodology:
+  network_kwh_per_gb: {}
+  server_power_w: {}
+  carbon_intensity_g_per_kwh: {}
+  mock_wh_per_call: 0
+budgets:
+  getQuote:
+    max_calls: 10
+    max_wire_kb: 100
+    max_latency_ms: 1500
+    forbid:
+      - n_plus_one
+    regression:
+      calls_pct: 0
+      wire_bytes_pct: 5
+simulation:
+  variant_version: "{version}-optimised"
+  apply:
+    - batch
+    - fields
+    - dedupe
+    - compression
+    - conditional_get
+report:
+  dir: reports/greenapi
+  lang: fr
+  open: false
+  keep_runs: 20
+safety:
+  allow_hosts:
+    - 127.0.0.1
+    - localhost
+  allow_writes: false
+  capture_bodies: false
+  keep_recordings: false
+  bind: 127.0.0.1
+  secret_headers: []
+  secret_fields: []
+ci:
+  strict: true
+  baseline: null
+  allow_no_baseline: false
+plugins: []

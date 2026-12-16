@@ -56,7 +56,18 @@ class CliTests(unittest.TestCase):
                 "validate",
             )
         self.assertEqual(result.returncode, 5)
-        self.assertIn("must set version: 1", result.stderr)
+        self.assertIn("must be one of [1]", result.stderr)
+
+    def test_config_show_reports_origin(self) -> None:
+        result = self.run_cli(
+            "--config",
+            str(ROOT / "tests/fixtures/greenapi.yaml"),
+            "config",
+            "show",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("project.name", result.stdout)
+        self.assertIn("[file:", result.stdout)
 
 
 if __name__ == "__main__":
