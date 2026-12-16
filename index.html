@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="Démo animée des parcours d'API, de leur analyse et de leur architecture."
+      data-fr-content="Démo animée des parcours d'API, de leur analyse et de leur architecture."
+      data-en-content="Animated demo of API journeys, their analysis, and their architecture."
+    >
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2322c55e'/%3E%3C/svg%3E">
+    <title data-fr="Démo animée — Green API" data-en="Animated demo — Green API">Démo animée — Green API</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #0b1220;
+        color: #f8fafc;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 2rem 1rem 3rem;
+      }
+
+      .page-header,
+      main {
+        width: min(100%, 1120px);
+        margin-inline: auto;
+      }
+
+      .page-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+      }
+
+      h1 {
+        margin: 0 0 0.6rem;
+        font-size: clamp(1.8rem, 4vw, 2.8rem);
+        line-height: 1.15;
+      }
+
+      .intro,
+      .note {
+        color: #cbd5e1;
+        line-height: 1.6;
+      }
+
+      .intro {
+        max-width: 62ch;
+        margin: 0;
+      }
+
+      .language-switch {
+        display: flex;
+        flex: 0 0 auto;
+        gap: 0.4rem;
+        padding: 0.25rem;
+        border: 1px solid #334155;
+        border-radius: 0.75rem;
+      }
+
+      .language-switch button {
+        border: 0;
+        border-radius: 0.5rem;
+        padding: 0.55rem 0.7rem;
+        background: transparent;
+        color: #cbd5e1;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .language-switch button[aria-pressed="true"] {
+        background: #1e293b;
+        color: #fff;
+      }
+
+      .language-switch button:focus-visible {
+        outline: 2px solid #38bdf8;
+        outline-offset: 2px;
+      }
+
+      .gallery {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+        gap: 1.25rem;
+      }
+
+      figure {
+        min-width: 0;
+        margin: 0;
+        overflow: hidden;
+        border: 1px solid #24344e;
+        border-radius: 1rem;
+        background: #111c33;
+      }
+
+      figure img {
+        display: block;
+        width: 100%;
+        height: auto;
+        background: #0b1220;
+      }
+
+      figcaption {
+        padding: 1rem 1.1rem 1.15rem;
+      }
+
+      h2 {
+        margin: 0 0 0.4rem;
+        font-size: 1.1rem;
+      }
+
+      figcaption p {
+        margin: 0;
+        color: #cbd5e1;
+        line-height: 1.5;
+      }
+
+      .note {
+        margin: 1.5rem 0 0;
+        font-size: 0.9rem;
+      }
+
+      @media (max-width: 620px) {
+        body {
+          padding-top: 1.25rem;
+        }
+
+        .page-header {
+          flex-direction: column;
+          gap: 1rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="page-header">
+      <div>
+        <h1 id="demo-heading" data-fr="Démo animée : les parcours d’API" data-en="Animated demo: API journeys">
+          Démo animée : les parcours d’API
+        </h1>
+        <p class="intro" data-fr="Trois schémas animés pour observer les appels, comprendre un parcours et voir comment l’analyse peut guider une correction." data-en="Three animated diagrams to inspect API calls, understand a journey, and see how analysis can guide an improvement.">
+          Trois schémas animés pour observer les appels, comprendre un parcours et voir comment l’analyse peut guider une correction.
+        </p>
+      </div>
+      <div class="language-switch" role="group" aria-label="Language / Langue">
+        <button type="button" data-lang-choice="fr" aria-pressed="true">Français</button>
+        <button type="button" data-lang-choice="en" aria-pressed="false">English</button>
+      </div>
+    </header>
+
+    <main aria-labelledby="demo-heading">
+      <section
+        class="gallery"
+        aria-label="Schémas animés d’API"
+        data-fr-aria-label="Schémas animés d’API"
+        data-en-aria-label="Animated API diagrams"
+      >
+        <figure>
+          <img
+            src="./01-endpoint-vs-parcours.svg"
+            alt="Schéma animé comparant des endpoints mesurés séparément au parcours complet d’un devis, avec des appels redondants et du polling."
+            data-fr-alt="Schéma animé comparant des endpoints mesurés séparément au parcours complet d’un devis, avec des appels redondants et du polling."
+            data-en-alt="Animated diagram comparing individually measured endpoints with a complete quote journey that includes redundant calls and polling."
+            width="1200"
+            height="675"
+          >
+          <figcaption>
+            <h2 data-fr="1. Endpoint ou parcours ?" data-en="1. Endpoint or journey?">1. Endpoint ou parcours ?</h2>
+            <p data-fr="Pourquoi des endpoints tous verts ne garantissent pas un parcours efficace." data-en="Why individually healthy endpoints do not guarantee an efficient end-to-end journey.">
+              Pourquoi des endpoints tous verts ne garantissent pas un parcours efficace.
+            </p>
+          </figcaption>
+        </figure>
+
+        <figure>
+          <img
+            src="./02-workflow-analyse.svg"
+            alt="Pipeline animé en sept étapes, de l’observation du trafic au verdict CI."
+            data-fr-alt="Pipeline animé en sept étapes, de l’observation du trafic au verdict CI."
+            data-en-alt="Animated seven-step pipeline, from observing traffic to the CI verdict."
+            width="1200"
+            height="675"
+          >
+          <figcaption>
+            <h2 data-fr="2. Du trafic au verdict CI" data-en="2. From traffic to a CI verdict">2. Du trafic au verdict CI</h2>
+            <p data-fr="Observer, modéliser, analyser, puis simuler et bloquer les parcours qui dépassent leur budget." data-en="Observe, model, analyze, then simulate and block journeys that exceed their budget.">
+              Observer, modéliser, analyser, puis simuler et bloquer les parcours qui dépassent leur budget.
+            </p>
+          </figcaption>
+        </figure>
+
+        <figure>
+          <img
+            src="./03-architecture.svg"
+            alt="Architecture animée montrant le runner Arazzo, les dépendances mockées, l’analyseur et le gate CI."
+            data-fr-alt="Architecture animée montrant le runner Arazzo, les dépendances mockées, l’analyseur et le gate CI."
+            data-en-alt="Animated architecture diagram showing the Arazzo runner, mocked dependencies, analyzer, and CI gate."
+            width="1200"
+            height="675"
+          >
+          <figcaption>
+            <h2 data-fr="3. Sous le capot" data-en="3. Under the hood">3. Sous le capot</h2>
+            <p data-fr="Comment les traces et les appels alimentent l’analyse, la simulation et le contrôle CI." data-en="How traces and API calls feed analysis, simulation, and CI checks.">
+              Comment les traces et les appels alimentent l’analyse, la simulation et le contrôle CI.
+            </p>
+          </figcaption>
+        </figure>
+      </section>
+
+      <p class="note" data-fr="Les schémas eux-mêmes sont en français. L’animation respecte le réglage de réduction des mouvements de votre appareil." data-en="The diagrams themselves are in French. Animation respects your device’s reduced-motion preference.">
+        Les schémas eux-mêmes sont en français. L’animation respecte le réglage de réduction des mouvements de votre appareil.
+      </p>
+    </main>
+
+    <script>
+      const languageButtons = document.querySelectorAll("[data-lang-choice]");
+      const localizedElements = document.querySelectorAll("[data-fr][data-en]");
+      const localizedImages = document.querySelectorAll("[data-fr-alt][data-en-alt]");
+      const localizedLabels = document.querySelectorAll("[data-fr-aria-label][data-en-aria-label]");
+      const description = document.querySelector('meta[name="description"]');
+
+      function setLanguage(language) {
+        document.documentElement.lang = language;
+
+        localizedElements.forEach((element) => {
+          element.textContent = element.dataset[language];
+        });
+
+        localizedImages.forEach((image) => {
+          image.alt = image.dataset[`${language}Alt`];
+        });
+
+        localizedLabels.forEach((element) => {
+          element.setAttribute("aria-label", element.dataset[`${language}AriaLabel`]);
+        });
+
+        description.content = description.dataset[`${language}Content`];
+
+        languageButtons.forEach((button) => {
+          button.setAttribute("aria-pressed", String(button.dataset.langChoice === language));
+        });
+      }
+
+      languageButtons.forEach((button) => {
+        button.addEventListener("click", () => setLanguage(button.dataset.langChoice));
+      });
+    </script>
+  </body>
+</html>
