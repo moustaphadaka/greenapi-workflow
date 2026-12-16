@@ -40,6 +40,7 @@ class PluginRegistryTests(unittest.TestCase):
                         f"PLUGIN_API = {PLUGIN_API}",
                         "def register(registry):",
                         "    registry.register('stage', 'external', object())",
+                        "    registry.register('signal_detector', 'external-signal', object())",
                     ]
                 ),
                 encoding="utf-8",
@@ -54,7 +55,14 @@ class PluginRegistryTests(unittest.TestCase):
                 sys.path.remove(temporary_directory)
                 sys.modules.pop("external_plugin", None)
 
-        self.assertEqual(registry.list()[0].origin, "configuration:external_plugin")
+        records = registry.list()
+        self.assertEqual(
+            {record.kind for record in records},
+            {"stage", "signal_detector"},
+        )
+        self.assertTrue(
+            all(record.origin == "configuration:external_plugin" for record in records)
+        )
 
     def test_rejects_incompatible_plugin_api(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:

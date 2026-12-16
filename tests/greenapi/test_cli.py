@@ -69,6 +69,36 @@ class CliTests(unittest.TestCase):
         self.assertIn("project.name", result.stdout)
         self.assertIn("[file:", result.stdout)
 
+    def test_cli_contract_and_default_run_command(self) -> None:
+        from greenapi.cli import _parser
+
+        self.assertEqual(_parser().parse_args([]).command, "run")
+        result = self.run_cli("--help")
+        self.assertEqual(result.returncode, 0)
+        for command in ("run", "init", "doctor", "prefetch", "plugins", "config", "serve"):
+            self.assertIn(command, result.stdout)
+
+    def test_plugin_list_without_plugins(self) -> None:
+        result = self.run_cli(
+            "--config",
+            str(ROOT / "tests/fixtures/greenapi.yaml"),
+            "plugins",
+            "list",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("No plugins registered.", result.stdout)
+
+    def test_run_reports_unavailable_stage_as_environment_failure(self) -> None:
+        result = self.run_cli(
+            "--config",
+            str(ROOT / "tests/fixtures/greenapi.yaml"),
+            "run",
+            "--only",
+            "endpoints",
+        )
+        self.assertEqual(result.returncode, 6)
+        self.assertIn("stage:endpoints is not registered", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

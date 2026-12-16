@@ -22,11 +22,16 @@ class PluginApiVersionError(PluginError):
     """Raised when a plugin targets a different plugin API version."""
 
 
+class PluginNotFoundError(PluginError):
+    """Raised when a requested kind and name are not registered."""
+
+
 @dataclass(frozen=True)
 class StageResult:
     status: Literal["ok", "skipped", "partial", "failed"]
     message: str
     next_command: str | None = None
+    exit_code: int = 0
 
 
 class Stage(Protocol):
@@ -103,7 +108,9 @@ class Registry:
         try:
             return self._plugins[(kind, name)].plugin
         except KeyError as error:
-            raise PluginError(f"Plugin {kind}:{name} is not registered.") from error
+            raise PluginNotFoundError(
+                f"Plugin {kind}:{name} is not registered."
+            ) from error
 
     def list(self) -> tuple[PluginRecord, ...]:
         return tuple(sorted(self._plugins.values(), key=lambda item: (item.kind, item.name)))
