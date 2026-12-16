@@ -1,0 +1,53 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {"attributes": []},
+      "scopeSpans": [
+        {
+          "scope": {"name": "greenapi-fixture"},
+          "spans": [
+            {
+              "traceId": "00000000000000000000000000000001",
+              "spanId": "0000000000000001",
+              "name": "GET /widgets/{widgetId}",
+              "kind": 2,
+              "startTimeUnixNano": "1000000",
+              "endTimeUnixNano": "2000000",
+              "attributes": [
+                {"key": "http.request.method", "value": {"stringValue": "GET"}},
+                {"key": "http.response.status_code", "value": {"intValue": "200"}}
+              ]
+            },
+            {
+              "traceId": "00000000000000000000000000000001",
+              "spanId": "0000000000000002",
+              "parentSpanId": "0000000000000001",
+              "name": "GET pricing",
+              "kind": 3,
+              "startTimeUnixNano": "1100000",
+              "endTimeUnixNano": "1500000",
+              "attributes": [
+                {"key": "http.request.method", "value": {"stringValue": "GET"}},
+                {"key": "http.request.body.size", "value": {"intValue": "0"}},
+                {"key": "http.response.body.size", "value": {"intValue": "32"}}
+              ]
+            },
+            {
+              "traceId": "00000000000000000000000000000001",
+              "spanId": "0000000000000003",
+              "parentSpanId": "0000000000000001",
+              "name": "SELECT widgets",
+              "kind": 1,
+              "startTimeUnixNano": "1200000",
+              "endTimeUnixNano": "1250000",
+              "attributes": [
+                {"key": "db.system", "value": {"stringValue": "h2"}},
+                {"key": "db.query.text", "value": {"stringValue": "SELECT id, name FROM widgets"}}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

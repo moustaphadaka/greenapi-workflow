@@ -1,0 +1,24 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {"attributes": []},
+      "scopeSpans": [
+        {
+          "scope": {"name": "greenapi-fixture"},
+          "spans": [
+            {
+              "traceId": "00000000000000000000000000000003",
+              "spanId": "0000000000000021",
+              "parentSpanId": "0000000000000020",
+              "name": "orphan child",
+              "kind": 3,
+              "startTimeUnixNano": "5000000",
+              "endTimeUnixNano": "5100000",
+              "attributes": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

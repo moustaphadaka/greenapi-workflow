@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "GreenAPI configuration",
+  "type": "object",
+  "required": ["version"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"type": "integer", "enum": [1]},
+    "profile": {"type": "string", "enum": ["local", "demo", "ci", "lab"]},
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {"name": {"type": "string"}}
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "url": {"type": "string"},
+        "openapi": {"type": ["string", "null"]},
+        "java_agent": {"type": "boolean"},
+        "auth": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {"bearer_env": {"type": ["string", "null"]}}
+        },
+        "start": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "command": {"type": ["string", "null"]},
+            "env": {"type": "object", "additionalProperties": {"type": "string"}},
+            "health": {"type": "string"},
+            "timeout_s": {"type": "number"}
+          }
+        }
+      }
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string"},
+          "contract": {"type": ["string", "null"]},
+          "mode": {"type": "string", "enum": ["mock", "real"]},
+          "url": {"type": ["string", "null"]},
+          "env": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "journeys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "arazzo": {"type": ["string", "null"]},
+          "inputs": {"type": ["string", "null"]},
+          "repeat": {"type": "integer"}
+        }
+      }
+    },
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {"type": "string", "enum": ["auto", "har", "command"]},
+        "command": {"type": ["string", "null"]},
+        "har": {"type": ["string", "null"]},
+        "timeout_s": {"type": "number"}
+      }
+    },
+    "stages": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "endpoints": {"type": "boolean"},
+        "record": {"type": "boolean"},
+        "mock": {"type": "boolean"},
+        "model": {"type": "boolean"},
+        "replay": {"type": "boolean"},
+        "analyze": {"type": "boolean"},
+        "simulate": {"type": "boolean"},
+        "gate": {"type": "boolean"}
+      }
+    },
+    "endpoints": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min_score": {"type": ["number", "null"]},
+        "repeat": {"type": "integer"}
+      }
+    },
+    "services": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "runtime": {"type": "string", "enum": ["auto", "docker", "podman"]},
+        "microcks": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {"type": "string", "enum": ["auto", "url", "off"]},
+            "url": {"type": ["string", "null"]},
+            "allow_import_on_named": {"type": "boolean"}
+          }
+        },
+        "collector": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mode": {"type": "string", "enum": ["auto", "url", "off"]},
+            "url": {"type": ["string", "null"]}
+          }
+        },
+        "ports": {"type": "object", "additionalProperties": {"type": "integer"}}
+      }
+    },
+    "analysis": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min_confidence": {"type": "string", "enum": ["high", "medium", "low"]},
+        "signals": {"type": "object", "additionalProperties": true}
+      }
+    },
+    "methodology": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "network_kwh_per_gb": {"type": "object", "additionalProperties": true},
+        "server_power_w": {"type": "object", "additionalProperties": true},
+        "carbon_intensity_g_per_kwh": {"type": "object", "additionalProperties": true},
+        "mock_wh_per_call": {"type": "number"}
+      }
+    },
+    "budgets": {"type": "object", "additionalProperties": true},
+    "simulation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "variant_version": {"type": "string"},
+        "apply": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "report": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dir": {"type": "string"},
+        "lang": {"type": "string", "enum": ["fr", "en"]},
+        "open": {"type": "boolean"},
+        "keep_runs": {"type": "integer"}
+      }
+    },
+    "safety": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allow_hosts": {"type": "array", "items": {"type": "string"}},
+        "allow_writes": {"type": "boolean"},
+        "capture_bodies": {"type": "boolean"},
+        "keep_recordings": {"type": "boolean"},
+        "bind": {"type": "string"},
+        "secret_headers": {"type": "array", "items": {"type": "string"}},
+        "secret_fields": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "ci": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "strict": {"type": "boolean"},
+        "baseline": {"type": ["string", "null"]},
+        "allow_no_baseline": {"type": "boolean"}
+      }
+    },
+    "plugins": {"type": "array", "items": {"type": "string"}}
+  }
+}
