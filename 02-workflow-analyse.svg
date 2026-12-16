@@ -1,0 +1,192 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" role="img" aria-labelledby="title desc" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title id="title">De votre trafic au verdict CI, en une commande</title>
+  <desc id="desc">Pipeline en sept étapes regroupées en trois temps. Observer : enregistrer les appels externes et internes, mocker les dépendances avec Microcks. Comprendre : générer le workflow Arazzo depuis le trafic, le rejouer étape par étape, analyser les signaux de gaspillage. Agir : simuler un contrat optimisé sur Microcks, puis bloquer en CI tout parcours qui dépasse son budget. Un premier passage sur le parcours actuel est bloqué ; un second, après correction simulée, est accepté (chiffres illustratifs).</desc>
+  <style>
+    .t1{fill:#f8fafc;font-size:32px;font-weight:700}
+    .t2{fill:#94a3b8;font-size:17px}
+    .band{font-size:13px;font-weight:700;letter-spacing:3px}
+    .step{fill:#f8fafc;font-size:18px;font-weight:700}
+    .tool{font-size:14px;font-weight:700}
+    .d{fill:#cbd5e1;font-size:13px}
+    .mono{font-family:Consolas,Menlo,monospace;font-size:12px;fill:#e2e8f0}
+    .lit{opacity:0;animation:lit 10s infinite both}
+    .ring{opacity:0;transform-box:fill-box;transform-origin:center;animation:ring 10s infinite both}
+    .vr{opacity:0;animation:vr 20s infinite both}
+    .vg{animation:vg 20s infinite both}
+    .beat{transform-box:fill-box;transform-origin:center;animation:beat 2s ease-in-out infinite}
+    @keyframes lit{0%{opacity:1}14%,100%{opacity:0}}
+    @keyframes ring{0%{transform:scale(1);opacity:.8}14%,100%{transform:scale(1.6);opacity:0}}
+    @keyframes vr{0%,39.9%{opacity:0}40%,89.9%{opacity:1}90%,100%{opacity:0}}
+    @keyframes vg{0%,39.9%{opacity:1}40%,89.9%{opacity:0}90%,100%{opacity:1}}
+    @keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+  </style>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#131c31"/>
+    </linearGradient>
+    <clipPath id="frame"><rect width="1200" height="675" rx="24"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="675" fill="url(#bg)"/>
+
+    <text x="40" y="62" class="t1">De votre trafic au verdict CI, en une commande</text>
+    <text x="40" y="96" class="t2">Aucune ligne de code modifiée dans les services observés : des URL de base et un agent OpenTelemetry suffisent.</text>
+
+    <!-- trois temps -->
+    <rect x="55" y="120" width="312" height="340" rx="18" fill="#38bdf8" fill-opacity=".06" stroke="#38bdf8" stroke-opacity=".25"/>
+    <rect x="368" y="120" width="464" height="340" rx="18" fill="#a78bfa" fill-opacity=".06" stroke="#a78bfa" stroke-opacity=".25"/>
+    <rect x="833" y="120" width="312" height="340" rx="18" fill="#22c55e" fill-opacity=".06" stroke="#22c55e" stroke-opacity=".25"/>
+    <text x="211" y="152" text-anchor="middle" class="band" fill="#38bdf8">OBSERVER</text>
+    <text x="600" y="152" text-anchor="middle" class="band" fill="#a78bfa">COMPRENDRE</text>
+    <text x="989" y="152" text-anchor="middle" class="band" fill="#22c55e">AGIR</text>
+
+    <!-- piste -->
+    <line x1="135" y1="300" x2="1065" y2="300" stroke="#1e293b" stroke-width="6" stroke-linecap="round"/>
+
+    <!-- noms des étapes -->
+    <text x="135" y="255" text-anchor="middle" class="step">Enregistrer</text>
+    <text x="290" y="255" text-anchor="middle" class="step">Mocker</text>
+    <text x="445" y="255" text-anchor="middle" class="step">Modéliser</text>
+    <text x="600" y="255" text-anchor="middle" class="step">Rejouer</text>
+    <text x="755" y="255" text-anchor="middle" class="step">Analyser</text>
+    <text x="910" y="255" text-anchor="middle" class="step">Simuler</text>
+    <text x="1065" y="255" text-anchor="middle" class="step">Bloquer</text>
+
+    <!-- noeuds -->
+    <g stroke-width="3" fill="#0f1a30">
+      <circle cx="135" cy="300" r="30" stroke="#38bdf8"/>
+      <circle cx="290" cy="300" r="30" stroke="#38bdf8"/>
+      <circle cx="445" cy="300" r="30" stroke="#a78bfa"/>
+      <circle cx="600" cy="300" r="30" stroke="#a78bfa"/>
+      <circle cx="755" cy="300" r="30" stroke="#a78bfa"/>
+      <circle cx="910" cy="300" r="30" stroke="#22c55e"/>
+      <circle cx="1065" cy="300" r="30" stroke="#22c55e"/>
+    </g>
+    <g>
+      <circle cx="135" cy="300" r="30" fill="#38bdf8" class="lit" style="animation-delay:0s"/>
+      <circle cx="290" cy="300" r="30" fill="#38bdf8" class="lit" style="animation-delay:-8.667s"/>
+      <circle cx="445" cy="300" r="30" fill="#a78bfa" class="lit" style="animation-delay:-7.333s"/>
+      <circle cx="600" cy="300" r="30" fill="#a78bfa" class="lit" style="animation-delay:-6s"/>
+      <circle cx="755" cy="300" r="30" fill="#a78bfa" class="lit" style="animation-delay:-4.667s"/>
+      <circle cx="910" cy="300" r="30" fill="#22c55e" class="lit" style="animation-delay:-3.333s"/>
+      <circle cx="1065" cy="300" r="30" fill="#22c55e" class="lit" style="animation-delay:-2s"/>
+    </g>
+    <g fill="none" stroke-width="3">
+      <circle cx="135" cy="300" r="30" stroke="#38bdf8" class="ring" style="animation-delay:0s"/>
+      <circle cx="290" cy="300" r="30" stroke="#38bdf8" class="ring" style="animation-delay:-8.667s"/>
+      <circle cx="445" cy="300" r="30" stroke="#a78bfa" class="ring" style="animation-delay:-7.333s"/>
+      <circle cx="600" cy="300" r="30" stroke="#a78bfa" class="ring" style="animation-delay:-6s"/>
+      <circle cx="755" cy="300" r="30" stroke="#a78bfa" class="ring" style="animation-delay:-4.667s"/>
+      <circle cx="910" cy="300" r="30" stroke="#22c55e" class="ring" style="animation-delay:-3.333s"/>
+      <circle cx="1065" cy="300" r="30" stroke="#22c55e" class="ring" style="animation-delay:-2s"/>
+    </g>
+    <g text-anchor="middle" fill="#f8fafc" font-size="22" font-weight="700">
+      <text x="135" y="308">1</text>
+      <text x="290" y="308">2</text>
+      <text x="445" y="308">3</text>
+      <text x="600" y="308">4</text>
+      <text x="755" y="308">5</text>
+      <text x="910" y="308">6</text>
+      <text x="1065" y="308">7</text>
+    </g>
+
+    <!-- jeton qui parcourt le pipeline : rouge au run 1, vert au run 2 -->
+    <circle r="16" fill="#ef4444" opacity=".25">
+      <animateMotion dur="10s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.8;1" calcMode="linear" path="M135,300 L1065,300"/>
+      <animate attributeName="fill" values="#ef4444;#22c55e" dur="20s" calcMode="discrete" repeatCount="indefinite"/>
+    </circle>
+    <circle r="8" fill="#ef4444">
+      <animateMotion dur="10s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.8;1" calcMode="linear" path="M135,300 L1065,300"/>
+      <animate attributeName="fill" values="#ef4444;#22c55e" dur="20s" calcMode="discrete" repeatCount="indefinite"/>
+    </circle>
+
+    <!-- outils -->
+    <g text-anchor="middle" class="tool">
+      <text x="135" y="358" fill="#38bdf8">proxy + OTel</text>
+      <text x="290" y="358" fill="#38bdf8">Microcks</text>
+      <text x="445" y="358" fill="#a78bfa">Arazzo</text>
+      <text x="600" y="358" fill="#a78bfa">runner Arazzo</text>
+      <text x="755" y="358" fill="#a78bfa">analyse de flux</text>
+      <text x="910" y="358" fill="#22c55e">Microcks v2</text>
+      <text x="1065" y="358" fill="#22c55e">gate CI</text>
+    </g>
+
+    <!-- descriptions -->
+    <g text-anchor="middle" class="d">
+      <text x="135" y="380">appels externes</text>
+      <text x="135" y="398">et internes</text>
+      <text x="290" y="380">dépendances</text>
+      <text x="290" y="398">simulées</text>
+      <text x="445" y="380">workflow généré</text>
+      <text x="445" y="398">depuis le trafic</text>
+      <text x="600" y="380">le parcours,</text>
+      <text x="600" y="398">étape par étape</text>
+      <text x="755" y="380">N+1, doublons,</text>
+      <text x="755" y="398">over-fetching, polling</text>
+      <text x="910" y="380">contrat optimisé</text>
+      <text x="910" y="398">avant de coder</text>
+      <text x="1065" y="380">budget du parcours</text>
+      <text x="1065" y="398">dépassé ? PR bloquée</text>
+    </g>
+
+    <!-- artefacts -->
+    <g fill="#0f1a30" stroke-width="1.2">
+      <rect x="70" y="416" width="130" height="26" rx="13" stroke="#38bdf8"/>
+      <rect x="225" y="416" width="130" height="26" rx="13" stroke="#38bdf8"/>
+      <rect x="380" y="416" width="130" height="26" rx="13" stroke="#a78bfa"/>
+      <rect x="535" y="416" width="130" height="26" rx="13" stroke="#a78bfa"/>
+      <rect x="690" y="416" width="130" height="26" rx="13" stroke="#a78bfa"/>
+      <rect x="845" y="416" width="130" height="26" rx="13" stroke="#22c55e"/>
+      <rect x="1000" y="416" width="130" height="26" rx="13" stroke="#22c55e"/>
+    </g>
+    <g text-anchor="middle" class="mono">
+      <text x="135" y="433">trafic + traces</text>
+      <text x="290" y="433">mocks</text>
+      <text x="445" y="433">*.arazzo.yaml</text>
+      <text x="600" y="433">traceparent</text>
+      <text x="755" y="433">signaux chiffrés</text>
+      <text x="910" y="433">avant / après</text>
+      <text x="1065" y="433">verdict ✓ / ✗</text>
+    </g>
+
+    <!-- métriques (exemple illustratif) -->
+    <g fill="#111c33" stroke="#1f3a5f" stroke-width="1.5">
+      <rect x="55" y="478" width="200" height="84" rx="12"/>
+      <rect x="270" y="478" width="200" height="84" rx="12"/>
+      <rect x="485" y="478" width="200" height="84" rx="12"/>
+    </g>
+    <g fill="#94a3b8" font-size="12.5" font-weight="700" letter-spacing="2">
+      <text x="75" y="502">APPELS</text>
+      <text x="290" y="502">OCTETS</text>
+      <text x="505" y="502">LATENCE</text>
+    </g>
+    <g font-size="32" font-weight="800" fill="#ef4444" class="vr">
+      <text x="75" y="546">23</text>
+      <text x="290" y="546">410 Ko</text>
+      <text x="505" y="546">1,9 s</text>
+    </g>
+    <g font-size="32" font-weight="800" fill="#22c55e" class="vg">
+      <text x="75" y="546">6</text>
+      <text x="290" y="546">38 Ko</text>
+      <text x="505" y="546">0,6 s</text>
+    </g>
+    <text x="55" y="584" fill="#64748b" font-size="12">exemple illustratif · par parcours complété · énergie et CO₂e ensuite, en fourchette</text>
+
+    <!-- verdict -->
+    <rect x="720" y="478" width="425" height="84" rx="12" fill="#111c33" stroke="#334155" stroke-width="1.5"/>
+    <text x="740" y="503" font-size="13" font-weight="700" letter-spacing="1" fill="#f87171" class="vr">RUN 1 · PARCOURS ACTUEL</text>
+    <text x="740" y="503" font-size="13" font-weight="700" letter-spacing="1" fill="#4ade80" class="vg">RUN 2 · APRÈS CORRECTION SIMULÉE</text>
+    <text x="740" y="543" font-size="21" font-weight="700" fill="#ef4444" class="vr">✗ Budget dépassé : PR bloquée</text>
+    <text x="740" y="543" font-size="21" font-weight="700" fill="#22c55e" class="vg">✓ Budget respecté : PR acceptée</text>
+
+    <!-- pied -->
+    <rect y="615" width="1200" height="60" fill="#0f1a30"/>
+    <text x="40" y="652" fill="#f8fafc" font-size="18" font-weight="700">Physique d'abord : appels, octets, millisecondes. Puis l'énergie.</text>
+    <g class="beat">
+      <rect x="880" y="628" width="280" height="34" rx="17" fill="#22c55e"/>
+      <text x="1020" y="651" text-anchor="middle" fill="#052e16" font-size="15" font-weight="700">▶ démo live · Devoxx France 2027</text>
+    </g>
+  </g>
+</svg>

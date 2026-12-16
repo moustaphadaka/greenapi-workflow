@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" role="img" aria-labelledby="title desc" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title id="title">Sous le capot : tout observer, sans toucher au code</title>
+  <desc id="desc">Le runner Arazzo rejoue le parcours vers l'orchestrateur, qui appelle ses dépendances mockées par Microcks. Un enregistreur capte les deux flux (tailles, champs lus, valeurs hachées), l'agent OpenTelemetry envoie les traces à un Collector local qui écrit des fichiers OTLP JSON, et Microcks fournit ses compteurs d'appels. L'analyseur croise ces sources pour produire signaux, empreinte, simulation et budget, puis un rapport et un verdict CI. Microcks sert une version v1 du contrat et une version v2 optimisée : avec v1 le budget est dépassé, avec v2 il est respecté.</desc>
+  <style>
+    .t1{fill:#f8fafc;font-size:32px;font-weight:700}
+    .t2{fill:#94a3b8;font-size:17px}
+    .box{fill:#111c33;stroke-width:1.5}
+    .h{fill:#f8fafc;font-weight:700}
+    .s{fill:#94a3b8;font-size:13px}
+    .mono{font-family:Consolas,Menlo,monospace}
+    .rec{animation:blink 1.2s ease-in-out infinite}
+    .va{animation:va 10s infinite both}
+    .vb{opacity:0;animation:vb 10s infinite both}
+    .chip{animation:chip 4s infinite both}
+    .beat{transform-box:fill-box;transform-origin:center;animation:beat 2s ease-in-out infinite}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+    @keyframes va{0%,49.9%{opacity:1}50%,100%{opacity:0}}
+    @keyframes vb{0%,49.9%{opacity:0}50%,100%{opacity:1}}
+    @keyframes chip{0%,20%{stroke-width:3}30%,100%{stroke-width:1.2}}
+    @keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+  </style>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#131c31"/>
+    </linearGradient>
+    <clipPath id="frame"><rect width="1200" height="675" rx="24"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="675" fill="url(#bg)"/>
+
+    <text x="40" y="62" class="t1">Sous le capot : tout observer, sans toucher au code</text>
+    <text x="40" y="96" class="t2">Des URL de base redirigées et un flag JVM. Tout tourne en local, sans backend de tracing.</text>
+
+    <!-- liens (dessinés sous les boîtes) -->
+    <g fill="none" stroke-width="2">
+      <path d="M240,218 L380,218" stroke="#38bdf8" opacity=".5"/>
+      <path d="M620,218 L760,218" stroke="#38bdf8" opacity=".5"/>
+      <path d="M500,286 L500,360" stroke="#a78bfa" opacity=".6"/>
+      <path d="M500,424 L500,470" stroke="#a78bfa" opacity=".6"/>
+      <path d="M310,229 L310,470" stroke="#ef4444" opacity=".5" stroke-dasharray="5 6"/>
+      <path d="M665,229 L665,470" stroke="#ef4444" opacity=".5" stroke-dasharray="5 6"/>
+      <path d="M840,306 L840,440 L730,440 L730,470" stroke="#93c5fd" opacity=".5" stroke-dasharray="5 6"/>
+      <path d="M760,500 L880,480" stroke="#22c55e" opacity=".5"/>
+      <path d="M760,532 L880,545" stroke="#22c55e" opacity=".5"/>
+    </g>
+
+    <!-- flux animés -->
+    <g fill="#38bdf8">
+      <circle r="4.5"><animateMotion dur="1.6s" repeatCount="indefinite" path="M240,218 L380,218"/></circle>
+      <circle r="4.5"><animateMotion dur="1.6s" begin="-0.53s" repeatCount="indefinite" path="M240,218 L380,218"/></circle>
+      <circle r="4.5"><animateMotion dur="1.6s" begin="-1.07s" repeatCount="indefinite" path="M240,218 L380,218"/></circle>
+      <circle r="4.5"><animateMotion dur="1.6s" begin="-0.27s" repeatCount="indefinite" path="M620,218 L760,218"/></circle>
+      <circle r="4.5"><animateMotion dur="1.6s" begin="-0.8s" repeatCount="indefinite" path="M620,218 L760,218"/></circle>
+      <circle r="4.5"><animateMotion dur="1.6s" begin="-1.33s" repeatCount="indefinite" path="M620,218 L760,218"/></circle>
+    </g>
+    <g fill="#a78bfa">
+      <circle r="4"><animateMotion dur="1.2s" repeatCount="indefinite" path="M500,286 L500,360"/></circle>
+      <circle r="4"><animateMotion dur="1.2s" begin="-0.6s" repeatCount="indefinite" path="M500,286 L500,360"/></circle>
+      <circle r="4"><animateMotion dur="0.9s" repeatCount="indefinite" path="M500,424 L500,470"/></circle>
+    </g>
+    <g fill="#ef4444">
+      <circle r="4"><animateMotion dur="2s" repeatCount="indefinite" path="M310,229 L310,470"/></circle>
+      <circle r="4"><animateMotion dur="2s" begin="-1s" repeatCount="indefinite" path="M310,229 L310,470"/></circle>
+      <circle r="4"><animateMotion dur="2s" begin="-0.5s" repeatCount="indefinite" path="M665,229 L665,470"/></circle>
+      <circle r="4"><animateMotion dur="2s" begin="-1.5s" repeatCount="indefinite" path="M665,229 L665,470"/></circle>
+    </g>
+    <g fill="#93c5fd">
+      <circle r="4"><animateMotion dur="2.4s" repeatCount="indefinite" path="M840,306 L840,440 L730,440 L730,470"/></circle>
+      <circle r="4"><animateMotion dur="2.4s" begin="-1.2s" repeatCount="indefinite" path="M840,306 L840,440 L730,440 L730,470"/></circle>
+    </g>
+    <g fill="#22c55e">
+      <circle r="4.5"><animateMotion dur="1.4s" repeatCount="indefinite" path="M760,500 L880,480"/></circle>
+      <circle r="4.5"><animateMotion dur="1.4s" begin="-0.7s" repeatCount="indefinite" path="M760,532 L880,545"/></circle>
+    </g>
+
+    <!-- runner Arazzo -->
+    <rect x="40" y="170" width="200" height="96" rx="14" class="box" stroke="#38bdf8"/>
+    <text x="60" y="200" class="h" font-size="16">Runner Arazzo</text>
+    <text x="60" y="222" class="s">rejoue le parcours</text>
+    <rect x="56" y="234" width="168" height="22" rx="11" fill="#0b1220" stroke="#334155"/>
+    <text x="140" y="249" text-anchor="middle" class="mono" font-size="11.5" fill="#e2e8f0">parcours.arazzo.yaml</text>
+
+    <!-- orchestrateur -->
+    <rect x="380" y="150" width="240" height="136" rx="14" fill="#13203a" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="500" y="190" text-anchor="middle" class="h" font-size="17">Orchestrateur</text>
+    <text x="500" y="212" text-anchor="middle" class="s">Spring Boot · parcours devis</text>
+    <rect x="410" y="236" width="180" height="28" rx="14" fill="#2e1065" stroke="#a78bfa"/>
+    <text x="500" y="255" text-anchor="middle" font-size="12.5" fill="#ddd6fe">+ agent OpenTelemetry</text>
+
+    <!-- Microcks -->
+    <rect x="760" y="130" width="400" height="176" rx="14" class="box" stroke="#93c5fd"/>
+    <text x="780" y="160" class="h" font-size="18">Microcks</text>
+    <text x="870" y="160" class="s">dépendances mockées</text>
+    <g fill="#0f1a30" stroke="#1f3a5f">
+      <rect x="780" y="174" width="360" height="30" rx="8"/>
+      <rect x="780" y="212" width="360" height="30" rx="8"/>
+      <rect x="780" y="250" width="360" height="30" rx="8"/>
+    </g>
+    <g fill="#f8fafc" font-size="14">
+      <text x="795" y="194">Tarification</text>
+      <text x="795" y="232">Clients</text>
+      <text x="795" y="270">Documents</text>
+    </g>
+    <g class="va">
+      <rect x="1000" y="179" width="44" height="20" rx="10" fill="#64748b"/>
+      <text x="1022" y="193" text-anchor="middle" font-size="12" font-weight="700" fill="#f8fafc">v1</text>
+      <rect x="1052" y="179" width="82" height="20" rx="10" fill="none" stroke="#334155"/>
+      <text x="1093" y="193" text-anchor="middle" font-size="12" fill="#64748b">v2 optimisé</text>
+    </g>
+    <g class="vb">
+      <rect x="1000" y="179" width="44" height="20" rx="10" fill="none" stroke="#334155"/>
+      <text x="1022" y="193" text-anchor="middle" font-size="12" fill="#64748b">v1</text>
+      <rect x="1052" y="179" width="82" height="20" rx="10" fill="#22c55e"/>
+      <text x="1093" y="193" text-anchor="middle" font-size="12" font-weight="700" fill="#052e16">v2 optimisé</text>
+    </g>
+    <text x="780" y="298" font-size="12.5" fill="#86efac">v2 = contrat optimisé : on simule avant de coder</text>
+
+    <!-- badges d'enregistrement -->
+    <g>
+      <rect x="284" y="207" width="52" height="22" rx="11" fill="#1f0f14" stroke="#ef4444"/>
+      <circle cx="297" cy="218" r="5" fill="#ef4444" class="rec"/>
+      <text x="318" y="222.5" text-anchor="middle" font-size="11" font-weight="700" fill="#fecaca">REC</text>
+      <rect x="639" y="207" width="52" height="22" rx="11" fill="#1f0f14" stroke="#ef4444"/>
+      <circle cx="652" cy="218" r="5" fill="#ef4444" class="rec"/>
+      <text x="673" y="222.5" text-anchor="middle" font-size="11" font-weight="700" fill="#fecaca">REC</text>
+    </g>
+
+    <!-- étiquettes des flux d'observation -->
+    <text x="322" y="310" font-size="12.5" font-weight="700" fill="#fca5a5">trafic enregistré</text>
+    <text x="322" y="326" font-size="12" fill="#fca5a5">tailles, champs lus,</text>
+    <text x="322" y="342" font-size="12" fill="#fca5a5">valeurs hachées</text>
+    <text x="512" y="328" font-size="12.5" font-weight="700" fill="#c4b5fd">traces</text>
+    <text x="677" y="360" font-size="12" font-weight="700" fill="#fca5a5">HAR</text>
+    <text x="852" y="380" font-size="12.5" fill="#93c5fd">compteurs d'appels</text>
+
+    <!-- Collector -->
+    <rect x="380" y="360" width="240" height="64" rx="12" class="box" stroke="#a78bfa"/>
+    <text x="500" y="387" text-anchor="middle" class="h" font-size="15">Collector OpenTelemetry</text>
+    <text x="500" y="408" text-anchor="middle" font-size="12.5" fill="#94a3b8">fichiers OTLP JSON</text>
+
+    <!-- analyseur -->
+    <rect x="290" y="470" width="470" height="92" rx="14" fill="#0f1f1a" stroke="#22c55e" stroke-width="1.5"/>
+    <text x="310" y="500" class="h" font-size="16">Analyseur Green API · parcours</text>
+    <g fill="#0b1220">
+      <rect x="310" y="516" width="90" height="26" rx="13" stroke="#ef4444" class="chip" style="animation-delay:0s"/>
+      <rect x="410" y="516" width="100" height="26" rx="13" stroke="#f59e0b" class="chip" style="animation-delay:1s"/>
+      <rect x="520" y="516" width="105" height="26" rx="13" stroke="#22c55e" class="chip" style="animation-delay:2s"/>
+      <rect x="635" y="516" width="85" height="26" rx="13" stroke="#38bdf8" class="chip" style="animation-delay:3s"/>
+    </g>
+    <g text-anchor="middle" font-size="12.5" fill="#f8fafc">
+      <text x="355" y="533">signaux</text>
+      <text x="460" y="533">empreinte</text>
+      <text x="572" y="533">simulation</text>
+      <text x="677" y="533">budget</text>
+    </g>
+
+    <!-- sorties -->
+    <rect x="880" y="455" width="280" height="50" rx="12" class="box" stroke="#22c55e"/>
+    <text x="900" y="486" class="h" font-size="15">Rapport · dashboard</text>
+    <rect x="880" y="520" width="280" height="50" rx="12" class="box" stroke="#22c55e"/>
+    <text x="900" y="551" class="h" font-size="15">Gate CI</text>
+    <g class="va">
+      <rect x="985" y="532" width="163" height="26" rx="13" fill="#ef4444"/>
+      <text x="1066" y="550" text-anchor="middle" font-size="13" font-weight="700" fill="#fff1f2">✗ budget dépassé</text>
+    </g>
+    <g class="vb">
+      <rect x="985" y="532" width="163" height="26" rx="13" fill="#22c55e"/>
+      <text x="1066" y="550" text-anchor="middle" font-size="13" font-weight="700" fill="#052e16">✓ budget respecté</text>
+    </g>
+
+    <!-- pied -->
+    <rect y="615" width="1200" height="60" fill="#0f1a30"/>
+    <text x="40" y="652" fill="#f8fafc" font-size="18" font-weight="700">0 ligne de code modifiée · 100 % local · rejouable en CI</text>
+    <g class="beat">
+      <rect x="880" y="628" width="280" height="34" rx="17" fill="#22c55e"/>
+      <text x="1020" y="651" text-anchor="middle" fill="#052e16" font-size="15" font-weight="700">▶ démo live · Devoxx France 2027</text>
+    </g>
+  </g>
+</svg>

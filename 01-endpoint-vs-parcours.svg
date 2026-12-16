@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" role="img" aria-labelledby="title desc" font-family="'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title id="title">Vos endpoints sont verts. Votre parcours, non.</title>
+  <desc id="desc">À gauche, la vue 2026 : cinq endpoints mesurés un par un, tous verts. À droite, la vue 2027 : le parcours complet d'un devis. L'orchestrateur appelle la tarification une fois par ligne (N+1), appelle deux fois le service clients, reçoit une réponse documents trop lourde dont il ne lit que trois champs, et le client interroge le statut en boucle (polling). Le compteur d'appels pour un seul devis grimpe jusqu'à 23 (exemple illustratif).</desc>
+  <style>
+    .t1{fill:#f8fafc;font-size:34px;font-weight:700}
+    .t2{fill:#94a3b8;font-size:18px}
+    .ph{font-size:20px;font-weight:700}
+    .cap{fill:#94a3b8;font-size:14px}
+    .card{fill:#111c33;stroke:#1f3a5f;stroke-width:1.5}
+    .ep{fill:#e2e8f0;font-size:17px;font-family:Consolas,Menlo,monospace}
+    .tag{fill:#64748b;font-size:13px}
+    .node{fill:#111c33;stroke-width:1.5}
+    .lbl{fill:#f8fafc;font-size:15px;font-weight:700}
+    .sm{font-size:12.5px}
+    .chk{transform-box:fill-box;transform-origin:center;animation:pop 6s infinite}
+    .scan{animation:scan 6s linear infinite}
+    .num{fill:#ef4444;font-size:46px;font-weight:800;opacity:0;animation:cnt 6s infinite both}
+    .num.end{opacity:1}
+    .bar{transform-box:fill-box;transform-origin:left center;animation:grow 6s infinite both}
+    .beat{transform-box:fill-box;transform-origin:center;animation:beat 2s ease-in-out infinite}
+    @keyframes pop{0%,8%{transform:scale(0);opacity:0}14%{transform:scale(1.25);opacity:1}20%,100%{transform:scale(1);opacity:1}}
+    @keyframes scan{0%{transform:translateY(0);opacity:0}5%,90%{opacity:1}100%{transform:translateY(330px);opacity:0}}
+    @keyframes cnt{0%,24.9%{opacity:1}25%,100%{opacity:0}}
+    @keyframes grow{0%,24.9%{transform:scaleX(.17)}25%,49.9%{transform:scaleX(.48)}50%,74.9%{transform:scaleX(.74)}75%,100%{transform:scaleX(1)}}
+    @keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+    @media (prefers-reduced-motion:reduce){*{animation:none!important}}
+  </style>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#131c31"/>
+    </linearGradient>
+    <clipPath id="frame"><rect width="1200" height="675" rx="24"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1200" height="675" fill="url(#bg)"/>
+
+    <text x="40" y="62" class="t1">Vos endpoints sont verts. Votre parcours, non.</text>
+    <text x="40" y="96" class="t2">Le gaspillage se cache dans les enchaînements d'appels, pas dans les endpoints.</text>
+
+    <!-- 2026 : endpoint par endpoint -->
+    <text x="60" y="160" class="ph" fill="#86efac">2026 · endpoint par endpoint</text>
+    <text x="60" y="184" class="cap">chaque endpoint mesuré isolément</text>
+
+    <rect x="60" y="205" width="440" height="54" rx="10" class="card"/>
+    <text x="80" y="238" class="ep">GET /devis/{id}</text>
+    <text x="300" y="237" class="tag">gzip · ETag</text>
+    <g class="chk" style="animation-delay:-0.26s"><circle cx="470" cy="232" r="14" fill="#22c55e"/><path d="M463 232 l5 5 l9 -10" fill="none" stroke="#052e16" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+    <rect x="60" y="270" width="440" height="54" rx="10" class="card"/>
+    <text x="80" y="303" class="ep">GET /clients/{id}</text>
+    <text x="300" y="302" class="tag">fields · gzip</text>
+    <g class="chk" style="animation-delay:0.92s"><circle cx="470" cy="297" r="14" fill="#22c55e"/><path d="M463 297 l5 5 l9 -10" fill="none" stroke="#052e16" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+    <rect x="60" y="335" width="440" height="54" rx="10" class="card"/>
+    <text x="80" y="368" class="ep">GET /tarifs/{id}</text>
+    <text x="300" y="367" class="tag">cache · ETag</text>
+    <g class="chk" style="animation-delay:2.11s"><circle cx="470" cy="362" r="14" fill="#22c55e"/><path d="M463 362 l5 5 l9 -10" fill="none" stroke="#052e16" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+    <rect x="60" y="400" width="440" height="54" rx="10" class="card"/>
+    <text x="80" y="433" class="ep">GET /documents/{id}</text>
+    <text x="300" y="432" class="tag">pagination</text>
+    <g class="chk" style="animation-delay:3.29s"><circle cx="470" cy="427" r="14" fill="#22c55e"/><path d="M463 427 l5 5 l9 -10" fill="none" stroke="#052e16" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+    <rect x="60" y="465" width="440" height="54" rx="10" class="card"/>
+    <text x="80" y="498" class="ep">GET /devis/{id}/statut</text>
+    <text x="320" y="497" class="tag">léger</text>
+    <g class="chk" style="animation-delay:4.47s"><circle cx="470" cy="492" r="14" fill="#22c55e"/><path d="M463 492 l5 5 l9 -10" fill="none" stroke="#052e16" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+
+    <rect x="55" y="200" width="450" height="6" rx="3" fill="#22c55e" opacity=".45" class="scan"/>
+
+    <text x="60" y="566" fill="#22c55e" font-size="19" font-weight="700">Résultat : tous les endpoints sont verts.</text>
+    <text x="60" y="591" class="cap">… mais personne ne regarde comment ils s'enchaînent.</text>
+
+    <!-- séparateur -->
+    <line x1="540" y1="140" x2="540" y2="600" stroke="#334155" stroke-width="2" stroke-dasharray="6 8"/>
+    <circle cx="540" cy="370" r="24" fill="#0b1220" stroke="#475569" stroke-width="2"/>
+    <text x="540" y="381" text-anchor="middle" fill="#f8fafc" font-size="30" font-weight="700">≠</text>
+
+    <!-- 2027 : le parcours complet -->
+    <text x="575" y="160" class="ph" fill="#fca5a5">2027 · le parcours complet</text>
+    <text x="575" y="184" class="cap">appels externes et internes, de bout en bout</text>
+
+    <!-- client et polling -->
+    <rect x="575" y="330" width="80" height="60" rx="10" class="node" stroke="#475569"/>
+    <text x="615" y="365" text-anchor="middle" class="lbl">Client</text>
+    <path d="M655,346 C680,316 700,316 725,336" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 5" opacity=".7"/>
+    <path d="M725,384 C700,404 680,404 655,374" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 5" opacity=".7"/>
+    <circle r="4" fill="#ef4444"><animateMotion dur="0.9s" repeatCount="indefinite" path="M655,346 C680,316 700,316 725,336"/></circle>
+    <circle r="4" fill="#fca5a5"><animateMotion dur="0.9s" begin="-0.45s" repeatCount="indefinite" path="M725,384 C700,404 680,404 655,374"/></circle>
+    <text x="615" y="420" text-anchor="middle" fill="#ef4444" font-size="13" font-weight="700">polling</text>
+    <text x="615" y="437" text-anchor="middle" fill="#fca5a5" font-size="12">« c'est prêt ? »</text>
+
+    <!-- orchestrateur -->
+    <rect x="725" y="285" width="160" height="150" rx="14" fill="#13203a" stroke="#38bdf8" stroke-width="1.5"/>
+    <text x="805" y="352" text-anchor="middle" class="lbl">Orchestrateur</text>
+    <text x="805" y="374" text-anchor="middle" class="cap">parcours devis</text>
+
+    <!-- appels vers les dépendances -->
+    <path d="M885,320 L960,232" stroke="#ef4444" stroke-width="2" opacity=".5"/>
+    <path d="M885,360 L960,360" stroke="#f59e0b" stroke-width="2" opacity=".5"/>
+    <path d="M885,400 L960,488" stroke="#f59e0b" stroke-width="2" opacity=".5"/>
+
+    <circle r="4" fill="#ef4444"><animateMotion dur="1.2s" repeatCount="indefinite" path="M885,320 L960,232"/></circle>
+    <circle r="4" fill="#ef4444"><animateMotion dur="1.2s" begin="-0.2s" repeatCount="indefinite" path="M885,320 L960,232"/></circle>
+    <circle r="4" fill="#ef4444"><animateMotion dur="1.2s" begin="-0.4s" repeatCount="indefinite" path="M885,320 L960,232"/></circle>
+    <circle r="4" fill="#ef4444"><animateMotion dur="1.2s" begin="-0.6s" repeatCount="indefinite" path="M885,320 L960,232"/></circle>
+    <circle r="4" fill="#ef4444"><animateMotion dur="1.2s" begin="-0.8s" repeatCount="indefinite" path="M885,320 L960,232"/></circle>
+    <circle r="4" fill="#ef4444"><animateMotion dur="1.2s" begin="-1s" repeatCount="indefinite" path="M885,320 L960,232"/></circle>
+
+    <circle r="4.5" fill="#f59e0b"><animateMotion dur="2s" repeatCount="indefinite" path="M885,360 L960,360"/></circle>
+    <circle r="4.5" fill="#f59e0b"><animateMotion dur="2s" begin="-0.2s" repeatCount="indefinite" path="M885,360 L960,360"/></circle>
+
+    <circle r="3.5" fill="#fbbf24"><animateMotion dur="2s" repeatCount="indefinite" path="M885,400 L960,488"/></circle>
+    <circle r="9" fill="#f59e0b" opacity=".9"><animateMotion dur="2s" begin="-1s" repeatCount="indefinite" path="M960,488 L885,400"/></circle>
+
+    <rect x="960" y="204" width="190" height="56" rx="10" class="node" stroke="#ef4444"/>
+    <text x="975" y="228" class="lbl">Tarification</text>
+    <text x="975" y="248" class="sm" fill="#f87171">N+1 : 1 appel par ligne</text>
+
+    <rect x="960" y="332" width="190" height="56" rx="10" class="node" stroke="#f59e0b"/>
+    <text x="975" y="356" class="lbl">Clients</text>
+    <text x="975" y="376" class="sm" fill="#fbbf24">même appel ×2</text>
+
+    <rect x="960" y="460" width="190" height="56" rx="10" class="node" stroke="#f59e0b"/>
+    <text x="975" y="484" class="lbl">Documents</text>
+    <text x="975" y="504" class="sm" fill="#fbbf24">200 Ko reçus, 3 champs lus</text>
+
+    <!-- compteur -->
+    <text x="575" y="532" fill="#cbd5e1" font-size="15">Appels pour un seul devis</text>
+    <text x="660" y="590" text-anchor="end" class="num" style="animation-delay:0s">4</text>
+    <text x="660" y="590" text-anchor="end" class="num" style="animation-delay:-4.5s">11</text>
+    <text x="660" y="590" text-anchor="end" class="num" style="animation-delay:-3s">17</text>
+    <text x="660" y="590" text-anchor="end" class="num end" style="animation-delay:-1.5s">23</text>
+    <text x="670" y="589" fill="#fca5a5" font-size="20">appels</text>
+    <rect x="760" y="572" width="390" height="12" rx="6" fill="#1e293b"/>
+    <rect x="760" y="572" width="390" height="12" rx="6" fill="#ef4444" class="bar"/>
+    <text x="1150" y="603" text-anchor="end" fill="#64748b" font-size="12">exemple illustratif</text>
+
+    <!-- pied -->
+    <rect y="615" width="1200" height="60" fill="#0f1a30"/>
+    <text x="40" y="652" fill="#f8fafc" font-size="18" font-weight="700">Mesurer le parcours. Simuler la correction. La bloquer en CI.</text>
+    <g class="beat">
+      <rect x="880" y="628" width="280" height="34" rx="17" fill="#22c55e"/>
+      <text x="1020" y="651" text-anchor="middle" fill="#052e16" font-size="15" font-weight="700">▶ démo live · Devoxx France 2027</text>
+    </g>
+  </g>
+</svg>
