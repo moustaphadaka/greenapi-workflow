@@ -10,15 +10,15 @@ Ces schémas sont des SVG animés : ils s'animent dans un navigateur et sur la p
 
 ### 1. Le problème : un endpoint vert ne fait pas un parcours vert
 
-![Vos endpoints sont verts, votre parcours non : à gauche, cinq endpoints mesurés un par un, tous verts ; à droite, le parcours complet avec un N+1, un appel en double, une réponse trop lourde et du polling](diagrams/01-endpoint-vs-parcours.svg)
+![Vos endpoints sont verts, votre parcours non : à gauche, cinq endpoints mesurés un par un, tous verts ; à droite, le parcours complet avec un N+1, un appel en double, une réponse trop lourde et du polling](01-endpoint-vs-parcours.svg)
 
 ### 2. La méthode : du trafic au verdict CI, en une commande
 
-![Pipeline en sept étapes réparties en trois temps : observer (enregistrer, mocker), comprendre (modéliser, rejouer, analyser), agir (simuler, bloquer en CI)](diagrams/02-workflow-analyse.svg)
+![Pipeline en sept étapes réparties en trois temps : observer (enregistrer, mocker), comprendre (modéliser, rejouer, analyser), agir (simuler, bloquer en CI)](02-workflow-analyse.svg)
 
 ### 3. Sous le capot : tout observer sans toucher au code
 
-![Architecture : le runner Arazzo rejoue le parcours vers l'orchestrateur ; l'enregistreur, l'agent OpenTelemetry et Microcks alimentent l'analyseur, qui produit le rapport et le verdict CI](diagrams/03-architecture.svg)
+![Architecture : le runner Arazzo rejoue le parcours vers l'orchestrateur ; l'enregistreur, l'agent OpenTelemetry et Microcks alimentent l'analyseur, qui produit le rapport et le verdict CI](03-architecture.svg)
 
 ## Sommaire
 
