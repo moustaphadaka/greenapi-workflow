@@ -134,6 +134,23 @@ class DemoPipelineTests(unittest.TestCase):
         self.assertEqual(without_timings(document), without_timings(golden),
                          "the generated Arazzo changed: review it, then refresh with GREENAPI_UPDATE_GOLDENS=1")
 
+    def test_resume_continues_at_the_first_unfinished_stage(self) -> None:
+        code, run_dir, out, err = self.run_demo(options=RunOptions(interactive=False, preflight=False, to_stage="model"))
+        self.assertEqual(code, 0, err)
+        manifest = json.loads((run_dir / "run.json").read_text())
+        self.assertEqual(sorted(manifest["stages"]), ["endpoints", "mock", "model", "record"])
+        code, resumed, out, err = self.run_demo(options=RunOptions(interactive=False, preflight=False, resume=run_dir))
+        self.assertEqual(resumed, run_dir, "a resumed run keeps its folder")
+        self.assertEqual(code, 3, err)
+        self.assertNotIn("... record", err)
+        self.assertIn("... replay", err)
+        manifest = json.loads((run_dir / "run.json").read_text())
+        self.assertEqual({stage["status"] for stage in manifest["stages"].values()}, {"ok"})
+        self.assertEqual(len(manifest["stages"]), 8)
+        code, _, out, err = self.run_demo(options=RunOptions(interactive=False, preflight=False, resume=run_dir))
+        self.assertEqual(code, 3)
+        self.assertIn("nothing to resume", err)
+
 
 if __name__ == "__main__":
     unittest.main()
