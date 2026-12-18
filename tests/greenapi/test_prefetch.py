@@ -207,6 +207,10 @@ class BundleTests(unittest.TestCase):
         self.assertTrue((cache.root / "wheels" / "PyYAML-6.0.2-cp312-none-any.whl").is_file())
         self.assertEqual((cache.root / "files" / "lab-notes.txt").read_text(), "checkpoint list")
         self.assertTrue((cache.root / "files" / "fallback" / "conf" / "journeys-report.json").is_file())
+        bundle_state = cache.state()["bundle"]  # what greenapi doctor --lab reports (P13-T01)
+        self.assertEqual(bundle_state["images"], ["collector", "microcks"])
+        self.assertEqual(bundle_state["files"], ["lab-notes.txt", "fallback"])
+        self.assertEqual(bundle_state["versions_lock_sha256"], manifest["versions_lock_sha256"])
 
     def test_import_into_podman_compares_bare_image_ids(self) -> None:
         _, _, bundle = self.exported()

@@ -107,7 +107,12 @@ class CheckRegistry:
             raise ValueError(f"Doctor check {name!r} is already registered.")
         self._checks.append((name, check, preflight, lab_only))
 
+    def names(self) -> list[str]:
+        return [name for name, *_ in self._checks]
+
     def run(self, context: DoctorContext, *, preflight: bool = False) -> list[CheckResult]:
+        if context.lab:
+            import greenapi.lab  # noqa: F401 - the Lab kit registers its checks on import (P13-T01)
         results = []
         for name, check, in_preflight, lab_only in self._checks:
             if preflight and not in_preflight:

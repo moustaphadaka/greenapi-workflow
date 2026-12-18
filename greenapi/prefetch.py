@@ -365,6 +365,15 @@ def import_bundle(cache: ArtefactCache, runtime: ContainerRuntime | None, source
                                 with handle, out.open("wb") as stream:
                                     shutil.copyfileobj(handle, stream)
                 restored["files"].append(name)
+        state = cache.state()
+        state["bundle"] = {
+            "imported_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "tool": manifest.get("tool"),
+            "versions_lock_sha256": manifest.get("versions_lock_sha256"),
+            "images": sorted(restored["images"]),
+            "files": list(restored["files"]),
+        }
+        cache.save_state(state)
     return {"manifest": manifest, "restored": restored}
 
 

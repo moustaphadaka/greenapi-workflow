@@ -32,6 +32,8 @@ from greenapi.demo import (
     use_twin,
 )
 from greenapi.errors import InputError
+from greenapi.lab import LabContext
+from greenapi.lab import check as lab_check
 from greenapi.pipeline import STAGE_ORDER
 from greenapi.ports import free_port
 from greenapi.run_store import prune_runs
@@ -247,6 +249,13 @@ class DemoPlayTests(unittest.TestCase):
         self.assertNotIn("polling", {signal["kind"] for signal in events["journeys"][0]["signals"]})
         corrected = json.loads((self.reports / "runs" / index_runs(self.reports)[1]["id"] / "journeys-report.json").read_text())
         self.assertIn("polling", {signal["kind"] for signal in corrected["journeys"][0]["signals"]})
+        # The Lab checkpoints read the same history (P13-T01).
+        context = LabContext(reports_root=self.reports, search=[self.root / "nowhere"])
+        for step in (1, 3, 4, 6):
+            result = lab_check(step, context)
+            self.assertEqual(result.status, "pass", f"step {step}: {result.message}")
+        self.assertEqual(lab_check(2, context).status, "fail")  # the participant writes signals.md
+        self.assertEqual(lab_check(5, context).status, "fail")  # the pair is two ci-profile runs
 
     def test_from_needs_an_earlier_run(self) -> None:
         with self.assertRaises(InputError):

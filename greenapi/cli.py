@@ -32,9 +32,9 @@ def demo_config_path() -> Path:
 
 
 def _config_path(args: argparse.Namespace) -> Path:
-    """The demo profile needs no configuration file: it uses the bundled demo (P10-T01)."""
+    """The demo and lab profiles need no configuration file: they use the bundled demo (P10-T01, P13-T01)."""
 
-    if args.profile == "demo" and args.config == DEFAULT_CONFIG and not DEFAULT_CONFIG.exists():
+    if args.profile in ("demo", "lab") and args.config == DEFAULT_CONFIG and not DEFAULT_CONFIG.exists():
         return demo_config_path()
     return args.config
 
@@ -160,8 +160,9 @@ def _parser() -> argparse.ArgumentParser:
     serve.add_argument("--root", type=Path, help="reports folder (default: report.dir)")
     lab = commands.add_parser("lab", help="check the hands-on lab")
     lab_commands = lab.add_subparsers(dest="lab_command", required=True)
-    lab_check = lab_commands.add_parser("check")
-    lab_check.add_argument("step")
+    lab_check = lab_commands.add_parser("check", help="verify a Lab checkpoint from the run history")
+    lab_check.add_argument("step", help="0 (environment) to 6")
+    lab_check.add_argument("--file", type=Path, help="annotated signal list for step 2 (default: signals.md)")
 
     config = commands.add_parser("config", help="inspect configuration")
     config_commands = config.add_subparsers(dest="config_command", required=True)
@@ -236,7 +237,49 @@ def _doctor(args: argparse.Namespace, config: LoadedConfig) -> int:
 
     results = DEFAULT_REGISTRY.run(DoctorContext(config=config.values, lab=args.lab))
     print(to_json(results) if args.json else render(results))
-    return overall(results)[1]
+    code = overall(results)[1]
+    if args.lab and code == 0 and not args.json:
+        from greenapi.lab import READY
+
+        print(READY)
+    return code
+
+
+def _lab(args: argparse.Namespace) -> int:
+    from greenapi.doctor import DEFAULT_REGISTRY, CheckResult, DoctorContext, render
+    from greenapi.errors import GreenapiError
+    from greenapi.lab import LabContext, check
+
+    config = _read_config(args)
+    if config is None:
+        return EXIT_INVALID_INPUT
+    captured: list[CheckResult] = []
+
+    def doctor() -> list[CheckResult]:
+        captured.extend(DEFAULT_REGISTRY.run(DoctorContext(config=config.values, lab=True)))
+        return captured
+
+    context = LabContext(
+        reports_root=_reports_root(args, config),
+        signals_file=args.file,
+        search=[Path.cwd(), Path(config.path).parent],
+        doctor=doctor,
+    )
+    try:
+        result = check(args.step, context)
+    except GreenapiError as error:
+        print(error.describe(), file=sys.stderr)
+        return error.exit_code
+    code = 0 if result.status == "pass" else result.exit_code
+    if args.json:
+        print(json.dumps({**result.to_json(), "exit_code": code, "doctor": [item.to_json() for item in captured]}, indent=2))
+        return code
+    if captured:
+        print(render(captured))
+    print(f"[{result.status}] {result.name}: {result.message}")
+    if result.fix and result.status != "pass":
+        print(f"       fix: {result.fix}")
+    return code
 
 
 def _clean(args: argparse.Namespace, config: LoadedConfig) -> int:
@@ -571,6 +614,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _init(args)
     if args.command == "demo":
         return _demo(args)
+    if args.command == "lab":
+        return _lab(args)
     if args.command in ("doctor", "clean"):
         config = _read_config(args)
         if config is None:
