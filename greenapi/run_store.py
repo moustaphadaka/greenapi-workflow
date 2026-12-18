@@ -203,6 +203,7 @@ class RunDirectory:
         journeys_report: Mapping[str, Any] | None = None,
         ended_at: datetime | None = None,
         reasons: list[str] | None = None,
+        notices: list[str] | None = None,
     ) -> None:
         if exit_code not in {0, 1, 2, 3, 4, 5, 6, 130}:
             raise RunStoreError(f"Unsupported run exit code: {exit_code}")
@@ -261,12 +262,35 @@ class RunDirectory:
             if reasons is not None
             else ([] if exit_code == 0 else [f"Pipeline exited with code {exit_code}."]),
         }
+        if notices:
+            report["verdict"]["notices"] = list(notices)
         _validate_artifact(report, "journeys-report.schema.json")
         _write_json(self.report_path, report)
         _write_json(self.manifest_path, manifest)
 
         if exit_code == 0 and not self.keep_recordings:
             self._remove_raw_artifacts()
+
+    def load_report(self) -> dict[str, Any]:
+        return _read_json(self.report_path)
+
+    def save_draft(self, report: Mapping[str, Any], observers: Mapping[str, str] | None = None) -> None:
+        """Persist the report between stages, marked as not completed."""
+
+        draft = dict(report)
+        draft["run"] = dict(draft["run"])
+        draft["run"]["partial"] = True
+        if observers:
+            merged = dict(draft["run"].get("observers") or {})
+            merged.update({name: status for name, status in observers.items() if status != "skipped"})
+            draft["run"]["observers"] = merged
+        draft["verdict"] = {"status": "failed", "exit_code": 6, "reasons": ["Run has not completed."]}
+        _validate_artifact(draft, "journeys-report.schema.json")
+        _write_json(self.report_path, draft)
+
+    def stage_statuses(self) -> dict[str, str]:
+        manifest = _read_json(self.manifest_path)
+        return {name: str(stage.get("status")) for name, stage in (manifest.get("stages") or {}).items()}
 
     def _remove_raw_artifacts(self) -> None:
         for name in ("recordings", "traces"):
@@ -359,3 +383,91 @@ def create_run_directory(
         config=config.values,
         keep_recordings=bool(config.values["safety"]["keep_recordings"]),
     )
+
+
+def open_run_directory(path: Path | str, config: LoadedConfig) -> RunDirectory:
+    """An earlier run folder, to resume (``--resume RUN_DIR``)."""
+
+    run_path = Path(path).expanduser().resolve()
+    manifest_path = run_path / "run.json"
+    if not manifest_path.is_file():
+        raise RunStoreError(f"{run_path} is not a greenapi run folder (no run.json).")
+    manifest = _read_json(manifest_path)
+    for name in RUN_DIRECTORIES:
+        (run_path / name).mkdir(exist_ok=True)
+    manifest["exit_code"] = None
+    manifest["run"]["ended_at"] = None
+    manifest["run"]["duration_s"] = None
+    _write_json(manifest_path, manifest)
+    if not (run_path / "journeys-report.json").is_file():
+        raise RunStoreError(f"{run_path} has no journeys-report.json.")
+    return RunDirectory(
+        path=run_path,
+        reports_root=run_path.parent.parent,
+        config=config.values,
+        keep_recordings=bool(config.values["safety"]["keep_recordings"]),
+    )
+
+
+def latest_run(reports_root: Path | str) -> Path | None:
+    root = Path(reports_root).expanduser().resolve()
+    pointer = root / "latest.json"
+    if not pointer.is_file():
+        return None
+    try:
+        data = _read_json(pointer)
+    except RunStoreError:
+        return None
+    candidate = root / str(data.get("path") or "")
+    return candidate if (candidate / "run.json").is_file() else None
+
+
+def purge_raw_artifacts(reports_root: Path | str, *, keep: Path | None = None) -> list[str]:
+    """Delete the raw recordings and traces that earlier runs kept for ``--resume``."""
+
+    root = Path(reports_root).expanduser().resolve()
+    removed = []
+    runs = root / "runs"
+    if not runs.is_dir():
+        return removed
+    for run_path in sorted(runs.iterdir()):
+        if keep is not None and run_path.resolve() == Path(keep).resolve():
+            continue
+        for name in ("recordings", "traces"):
+            target = run_path / name
+            if target.is_symlink():
+                target.unlink()
+                removed.append(f"{run_path.name}/{name}")
+            elif target.is_dir() and any(target.iterdir()):
+                shutil.rmtree(target)
+                target.mkdir()
+                removed.append(f"{run_path.name}/{name}")
+    return removed
+
+
+def prune_runs(reports_root: Path | str, keep_runs: int, *, current: str | None = None) -> list[str]:
+    """Keep the ``keep_runs`` most recent runs; never prune a fallback run or the current one."""
+
+    root = Path(reports_root).expanduser().resolve()
+    index_path = root / "index.json"
+    if keep_runs <= 0 or not index_path.is_file():
+        return []
+    index = _read_json(index_path)
+    runs = [item for item in index.get("runs") or [] if isinstance(item, dict)]
+    removable = []
+    for item in runs[: max(len(runs) - keep_runs, 0)]:
+        run_id = str(item.get("id"))
+        if run_id == current:
+            continue
+        manifest = root / "runs" / run_id / "run.json"
+        try:
+            fallback = bool(_read_json(manifest).get("fallback")) if manifest.is_file() else False
+        except RunStoreError:
+            fallback = False
+        if not fallback:
+            removable.append(run_id)
+    for run_id in removable:
+        shutil.rmtree(root / "runs" / run_id, ignore_errors=True)
+    index["runs"] = [item for item in runs if str(item.get("id")) not in removable]
+    _write_json(index_path, index)
+    return removable

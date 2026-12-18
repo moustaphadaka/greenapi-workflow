@@ -12,8 +12,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class CliTests(unittest.TestCase):
-    def run_cli(self, *args: str, cwd: Path = ROOT) -> subprocess.CompletedProcess[str]:
-        env = {**os.environ, "PYTHONPATH": str(ROOT)}
+    def run_cli(self, *args: str, cwd: Path = ROOT, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+        env = {**os.environ, "PYTHONPATH": str(ROOT), **(env or {})}
         return subprocess.run(
             [sys.executable, "-m", "greenapi", *args],
             cwd=cwd,
@@ -82,7 +82,7 @@ class CliTests(unittest.TestCase):
         for command in ("run", "init", "doctor", "prefetch", "plugins", "config", "serve"):
             self.assertIn(command, result.stdout)
 
-    def test_plugin_list_without_plugins(self) -> None:
+    def test_plugin_list_shows_built_ins(self) -> None:
         result = self.run_cli(
             "--config",
             str(ROOT / "tests/fixtures/greenapi.yaml"),
@@ -90,9 +90,15 @@ class CliTests(unittest.TestCase):
             "list",
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("No plugins registered.", result.stdout)
+        for line in (
+            "stage:analyze origin=built-in api=1",
+            "stage:record origin=built-in api=1",
+            "traffic_source:manual origin=built-in api=1",
+            "signal_detector:n_plus_one origin=built-in api=1",
+        ):
+            self.assertIn(line, result.stdout)
 
-    def test_run_reports_unavailable_stage_as_environment_failure(self) -> None:
+    def test_run_preflight_refuses_missing_files_with_exit_5(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             reports_root = Path(temporary_directory) / "reports"
             result = self.run_cli(
@@ -103,15 +109,19 @@ class CliTests(unittest.TestCase):
                 "run",
                 "--only",
                 "endpoints",
+                env={"GREENAPI_CACHE_DIR": str(Path(temporary_directory) / "cache")},
             )
             latest = json.loads((reports_root / "latest.json").read_text())
-            manifest = json.loads(
-                (reports_root / latest["path"] / "run.json").read_text()
-            )
+            run_dir = reports_root / latest["path"]
+            manifest = json.loads((run_dir / "run.json").read_text())
+            report = json.loads((run_dir / "journeys-report.json").read_text())
 
-        self.assertEqual(result.returncode, 6)
-        self.assertIn("stage:endpoints is not registered", result.stderr)
-        self.assertEqual(manifest["exit_code"], 6)
+        self.assertEqual(result.returncode, 5, result.stderr)
+        self.assertIn("journeys[getQuote].inputs", result.stderr)
+        self.assertIn("Verdict: failed (exit 5)", result.stdout)
+        self.assertEqual(manifest["exit_code"], 5)
+        self.assertEqual(report["verdict"]["exit_code"], 5)
+        self.assertIn("journeys[getQuote].inputs", report["verdict"]["reasons"][0])
 
 
 if __name__ == "__main__":

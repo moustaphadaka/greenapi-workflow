@@ -1,0 +1,135 @@
+openapi: 3.0.3
+info:
+  title: tarification-api
+  version: "1.0"
+  description: >-
+    Tarification — dépendance de l'orchestrateur de devis (démo greenapi).
+    Données synthétiques. L'opération de lot existe déjà : l'orchestrateur de base ne l'utilise pas (US05).
+servers:
+  - url: http://tarification.demo.invalid
+paths:
+  /tarifs/{produitId}:
+    get:
+      operationId: getTarif
+      summary: Tarif d'un produit
+      x-microcks-operation:
+        delay: 25
+      parameters:
+        - name: produitId
+          in: path
+          required: true
+          schema:
+            type: string
+          examples:
+            P-AUTO:
+              value: P-AUTO
+            P-HABITATION:
+              value: P-HABITATION
+            P-SANTE:
+              value: P-SANTE
+      responses:
+        "200":
+          description: Tarif
+          headers:
+            ETag:
+              schema:
+                type: string
+              examples:
+                P-AUTO:
+                  value: '"tarif-P-AUTO-2027"'
+                P-HABITATION:
+                  value: '"tarif-P-HABITATION-2027"'
+                P-SANTE:
+                  value: '"tarif-P-SANTE-2027"'
+            Cache-Control:
+              schema:
+                type: string
+              examples:
+                P-AUTO:
+                  value: max-age=3600
+                P-HABITATION:
+                  value: max-age=3600
+                P-SANTE:
+                  value: max-age=3600
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tarif"
+              examples:
+                P-AUTO:
+                  value:
+                    produitId: P-AUTO
+                    libelle: Assurance automobile tous risques
+                    primeAnnuelle: 612.4
+                    devise: EUR
+                    franchise: 300
+                    garanties: [RESPONSABILITE_CIVILE, VOL, INCENDIE, BRIS_DE_GLACE]
+                P-HABITATION:
+                  value:
+                    produitId: P-HABITATION
+                    libelle: Multirisque habitation
+                    primeAnnuelle: 289.9
+                    devise: EUR
+                    franchise: 150
+                    garanties: [DEGATS_DES_EAUX, INCENDIE, VOL]
+                P-SANTE:
+                  value:
+                    produitId: P-SANTE
+                    libelle: Complémentaire santé
+                    primeAnnuelle: 744.0
+                    devise: EUR
+                    franchise: 0
+                    garanties: [HOSPITALISATION, OPTIQUE, DENTAIRE]
+  /tarifs/batch:
+    post:
+      operationId: getTarifsBatch
+      summary: Tarifs de plusieurs produits en un appel
+      x-microcks-operation:
+        delay: 30
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                produitIds:
+                  type: array
+                  items: {type: string}
+            examples:
+              lot-devis:
+                value:
+                  produitIds: [P-AUTO, P-HABITATION, P-SANTE]
+      responses:
+        "200":
+          description: Tarifs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tarifs:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Tarif"
+              examples:
+                lot-devis:
+                  value:
+                    tarifs:
+                      - {produitId: P-AUTO, libelle: Assurance automobile tous risques, primeAnnuelle: 612.4, devise: EUR, franchise: 300, garanties: [RESPONSABILITE_CIVILE, VOL, INCENDIE, BRIS_DE_GLACE]}
+                      - {produitId: P-HABITATION, libelle: Multirisque habitation, primeAnnuelle: 289.9, devise: EUR, franchise: 150, garanties: [DEGATS_DES_EAUX, INCENDIE, VOL]}
+                      - {produitId: P-SANTE, libelle: Complémentaire santé, primeAnnuelle: 744.0, devise: EUR, franchise: 0, garanties: [HOSPITALISATION, OPTIQUE, DENTAIRE]}
+components:
+  schemas:
+    Tarif:
+      type: object
+      required: [produitId, primeAnnuelle]
+      properties:
+        produitId: {type: string}
+        libelle: {type: string}
+        primeAnnuelle: {type: number}
+        devise: {type: string}
+        franchise: {type: number}
+        garanties:
+          type: array
+          items: {type: string}

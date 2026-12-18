@@ -295,6 +295,12 @@
                 "string",
                 "null"
               ]
+            },
+            "dir": {
+              "type": [
+                "string",
+                "null"
+              ]
             }
           }
         },
@@ -303,6 +309,13 @@
           "additionalProperties": {
             "type": "integer"
           }
+        },
+        "offline": {
+          "type": "boolean"
+        },
+        "stage_timeout_s": {
+          "type": "number",
+          "minimum": 1
         }
       }
     },

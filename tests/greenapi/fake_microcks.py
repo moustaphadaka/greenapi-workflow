@@ -115,8 +115,9 @@ class FakeMicrocks:
                         continue
                     regex, names = _template_regex(path)
                     examples = self._openapi_examples(operation, (item or {}).get("parameters") or [])
+                    delay_ms = float(((operation.get("x-microcks-operation") or {}).get("delay")) or 0)
                     operations.append({"method": method.upper(), "path": path, "regex": regex, "names": names,
-                                       "examples": examples})
+                                       "examples": examples, "delay_ms": delay_ms})
                     service["operations"].append({"name": f"{method.upper()} {path}", "method": method.upper()})
             self.services[service_id] = service
             self.operations[service_id] = operations
@@ -275,6 +276,8 @@ class FakeMicrocks:
                 chosen = next(iter(operation["examples"].values()))
             if chosen is None:
                 return self._json(400, {"error": f"no example matches {method} {path}"})
+            if operation.get("delay_ms"):
+                time.sleep(operation["delay_ms"] / 1000.0)
             body = chosen["body"]
             payload = json.dumps(body).encode() if "json" in chosen["media"] else str(body or "").encode()
             return chosen["status"], {"Content-Type": chosen["media"], **chosen["headers"]}, payload

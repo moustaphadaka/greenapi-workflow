@@ -8,17 +8,15 @@ from typing import Sequence
 
 from greenapi import __version__
 from greenapi.config import ConfigError, LoadedConfig, load_config
-from greenapi.pipeline import STAGE_ORDER, run_pipeline
+from greenapi.pipeline import STAGE_ORDER
 from greenapi.plugins import (
     PluginError,
-    PluginNotFoundError,
     Registry,
-    load_plugins,
 )
-from greenapi.run_store import RunStoreError, create_run_directory
 
 
 EXIT_INVALID_INPUT = 5
+DEFAULT_CONFIG = Path("greenapi.yaml")
 
 
 class GreenApiArgumentParser(argparse.ArgumentParser):
@@ -27,11 +25,25 @@ class GreenApiArgumentParser(argparse.ArgumentParser):
         self.exit(EXIT_INVALID_INPUT, f"{self.prog}: error: {message}\n")
 
 
+def demo_config_path() -> Path:
+    from greenapi.season1 import season1_root
+
+    return season1_root() / "samples" / "journey-demo" / "greenapi.yaml"
+
+
+def _config_path(args: argparse.Namespace) -> Path:
+    """The demo profile needs no configuration file: it uses the bundled demo (P10-T01)."""
+
+    if args.profile == "demo" and args.config == DEFAULT_CONFIG and not DEFAULT_CONFIG.exists():
+        return demo_config_path()
+    return args.config
+
+
 def _read_config(args: argparse.Namespace) -> LoadedConfig | None:
     flags = {"report": {"lang": args.lang}} if args.lang else None
     try:
         return load_config(
-            args.config,
+            _config_path(args),
             profile=args.profile,
             set_values=args.set_values,
             flags=flags,
@@ -42,7 +54,9 @@ def _read_config(args: argparse.Namespace) -> LoadedConfig | None:
 
 
 def _plugin_registry(config: LoadedConfig) -> Registry:
-    return load_plugins(config.values["plugins"])
+    from greenapi.orchestrator import build_registry
+
+    return build_registry(config)
 
 
 def _iter_config_values(value: object, path: str = "") -> list[tuple[str, object]]:
@@ -91,7 +105,7 @@ def _add_run_options(parser: argparse.ArgumentParser, default: object) -> None:
 
 def _parser() -> argparse.ArgumentParser:
     parser = GreenApiArgumentParser(prog="greenapi")
-    parser.add_argument("--config", type=Path, default=Path("greenapi.yaml"))
+    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--profile")
     parser.add_argument("--set", dest="set_values", action="append", default=[])
     parser.add_argument("--run-dir", type=Path)
@@ -99,6 +113,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--verbose", action="store_true")
     parser.add_argument("--non-interactive", action="store_true")
+    parser.add_argument("--no-open", action="store_true", help="do not open the dashboard")
     _add_run_options(parser, None)
 
     commands = parser.add_subparsers(dest="command")
@@ -112,6 +127,8 @@ def _parser() -> argparse.ArgumentParser:
     commands.add_parser("init", help="create a starter configuration")
     doctor = commands.add_parser("doctor", help="check the local environment")
     doctor.add_argument("--lab", action="store_true")
+    clean = commands.add_parser("clean", help="delete raw recordings and traces kept by earlier runs")
+    clean.add_argument("--all-runs", action="store_true", help="also delete the run folders themselves")
     prefetch = commands.add_parser("prefetch", help="cache offline dependencies")
     transfer = prefetch.add_mutually_exclusive_group()
     transfer.add_argument("--export", type=Path)
@@ -172,77 +189,57 @@ def _print_plugins(registry: Registry, as_json: bool) -> int:
     return 0
 
 
+def _interactive(args: argparse.Namespace, config: LoadedConfig) -> bool:
+    if args.non_interactive or config.values["profile"] == "ci":
+        return False
+    try:
+        return sys.stdin.isatty()
+    except (AttributeError, ValueError):
+        return False
+
+
 def _run_stages(args: argparse.Namespace, config: LoadedConfig, only: list[str] | None) -> int:
-    report_root = args.run_dir or Path(config.values["report"]["dir"])
-    try:
-        run = create_run_directory(
-            report_root,
-            config,
-            tool_version=__version__,
-        )
-    except RunStoreError as error:
-        print(str(error), file=sys.stderr)
-        return 6
+    from greenapi.orchestrator import RunOptions, execute
 
-    def finish_with_error(error: Exception, exit_code: int) -> int:
-        print(str(error), file=sys.stderr)
-        run.finalize(exit_code, reasons=[str(error)])
-        return exit_code
+    single = args.command if args.command in STAGE_ORDER else None
+    options = RunOptions(
+        only=only,
+        skip=_csv_values(args.skip) or [],
+        from_stage=args.from_stage,
+        to_stage=args.to_stage,
+        resume=args.resume,
+        baseline=args.baseline,
+        run_root=args.run_dir,
+        json_output=args.json or config.values["profile"] == "ci",
+        interactive=_interactive(args, config),
+        open_report=False if args.no_open else None,
+        single_stage=single,
+    )
+    return execute(config, options)
 
-    try:
-        registry = _plugin_registry(config)
-        disabled = [
-            name for name, enabled in config.values["stages"].items() if not enabled
-        ]
-        result = run_pipeline(
-            registry,
-            only=only,
-            skip=[*(_csv_values(args.skip) or []), *disabled],
-            from_stage=args.from_stage,
-            to_stage=args.to_stage,
-            context={
-                "config": config.values,
-                "run_dir": str(run.path),
-                "resume": str(args.resume) if args.resume else None,
-                "baseline": str(args.baseline) if args.baseline else None,
-            },
-            on_stage_complete=run.record_stage,
-        )
-    except (ImportError, PluginError) as error:
-        exit_code = 6 if isinstance(error, PluginNotFoundError) else EXIT_INVALID_INPUT
-        return finish_with_error(error, exit_code)
 
-    run.finalize(result.exit_code, observers={"runner": "ok"})
-    stage_results = [
-        {
-            "stage": name,
-            "status": stage.status,
-            "message": stage.message,
-            "next_command": stage.next_command,
-            "exit_code": stage.exit_code,
-        }
-        for name, stage in result.stages
-    ]
-    if args.json:
-        print(
-            json.dumps(
-                {
-                    "run_id": run.run_id,
-                    "run_dir": str(run.path),
-                    "stages": stage_results,
-                    "exit_code": result.exit_code,
-                },
-                indent=2,
-            )
-        )
-    else:
-        print(f"Run directory: {run.path}")
-        for stage in stage_results:
-            print(f"{stage['stage']}: {stage['status']} - {stage['message']}")
-            if stage["next_command"]:
-                print(f"  Next: {stage['next_command']}")
-        print(f"Exit code: {result.exit_code}")
-    return result.exit_code
+def _doctor(args: argparse.Namespace, config: LoadedConfig) -> int:
+    from greenapi.doctor import DEFAULT_REGISTRY, DoctorContext, overall, render, to_json
+
+    results = DEFAULT_REGISTRY.run(DoctorContext(config=config.values, lab=args.lab))
+    print(to_json(results) if args.json else render(results))
+    return overall(results)[1]
+
+
+def _clean(args: argparse.Namespace, config: LoadedConfig) -> int:
+    import shutil
+
+    from greenapi.run_store import purge_raw_artifacts
+
+    root = (args.run_dir or Path(config.values["report"]["dir"])).expanduser().resolve()
+    removed = purge_raw_artifacts(root)
+    print(f"Removed raw data: {', '.join(removed) if removed else 'nothing to remove'}")
+    if args.all_runs and (root / "runs").is_dir():
+        shutil.rmtree(root / "runs")
+        for name in ("index.json", "latest.json"):
+            (root / name).unlink(missing_ok=True)
+        print(f"Removed every run folder under {root}")
+    return 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -280,5 +277,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         if config is None:
             return EXIT_INVALID_INPUT
         return _run_stages(args, config, [args.command])
+    if args.command in ("doctor", "clean"):
+        config = _read_config(args)
+        if config is None:
+            return EXIT_INVALID_INPUT
+        return _doctor(args, config) if args.command == "doctor" else _clean(args, config)
     print(f"Command {args.command!r} is not implemented in this release.", file=sys.stderr)
     return 6

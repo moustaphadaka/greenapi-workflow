@@ -260,7 +260,9 @@ def endpoint_gate(endpoints: Mapping[str, Any], outcome: GateOutcome) -> None:
 def adr_gate(adr: Mapping[str, Any], outcome: GateOutcome) -> None:
     for result in adr.get("results") or []:
         if result.get("ok") is False and not result.get("skipped"):
-            outcome.fail(2, f"ADR {result.get('id') or result.get('file')} failed ({result.get('origin', 'adr')}).")
+            number, file = result.get("adr") or result.get("id"), result.get("file")
+            label = f"{number} ({file})" if number and file else (number or file or "?")
+            outcome.fail(2, f"ADR {label} failed ({result.get('origin', 'adr')} check).")
 
 
 def observer_gate(report: Mapping[str, Any], outcome: GateOutcome, *, strict: bool, allowed: Sequence[str] = ()) -> None:

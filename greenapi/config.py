@@ -13,11 +13,21 @@ import yaml
 from greenapi.schema import validate_schema
 
 SCHEMA_PATH = files("greenapi.resources").joinpath("greenapi.schema.json")
+# Profile defaults (P10-T01). Each value is visible, with its origin, through
+# ``greenapi config show``. ``demo`` and ``lab`` may write and keep their
+# recordings because their hosts are loopback and their data synthetic.
 PROFILES: dict[str, dict[str, Any]] = {
     "local": {},
-    "demo": {"report": {"lang": "fr"}},
-    "ci": {"ci": {"strict": True}},
-    "lab": {"safety": {"keep_recordings": True}},
+    "demo": {
+        "report": {"lang": "fr", "open": True},
+        "safety": {"allow_writes": True, "keep_recordings": True},
+    },
+    "ci": {"ci": {"strict": True}, "report": {"open": False}},
+    "lab": {
+        "report": {"open": False},
+        "safety": {"allow_writes": True, "keep_recordings": True},
+        "services": {"offline": True},
+    },
 }
 PATH_KEYS = frozenset(
     {"openapi", "contract", "arazzo", "inputs", "har", "dir", "baseline", "adr_dir"}
@@ -62,8 +72,10 @@ DEFAULTS: dict[str, Any] = {
             "allow_import_on_named": False,
             "flush_delay_s": 3,
         },
-        "collector": {"mode": "auto"},
+        "collector": {"mode": "auto", "url": None, "dir": None},
         "ports": {},
+        "offline": False,
+        "stage_timeout_s": 900,
     },
     "analysis": {
         "min_confidence": "high",
@@ -93,7 +105,7 @@ DEFAULTS: dict[str, Any] = {
         "secret_headers": [],
         "secret_fields": [],
     },
-    "ci": {"strict": True, "baseline": None, "allow_no_baseline": False},
+    "ci": {"strict": False, "baseline": None, "allow_no_baseline": False},
     "plugins": [],
 }
 
@@ -189,6 +201,18 @@ def _environment_overrides(
     return overrides
 
 
+def normalise_modes(value: Any, key: str | None = None) -> Any:
+    """YAML 1.1 reads ``off`` and ``on`` as booleans; a ``mode`` is always a word."""
+
+    if isinstance(value, dict):
+        return {name: normalise_modes(child, name) for name, child in value.items()}
+    if isinstance(value, list):
+        return [normalise_modes(child, key) for child in value]
+    if key == "mode" and isinstance(value, bool):
+        return "on" if value else "off"
+    return value
+
+
 def _resolve_paths(value: Any, base: Path, key: str | None = None) -> Any:
     if isinstance(value, dict):
         return {name: _resolve_paths(child, base, name) for name, child in value.items()}
@@ -219,6 +243,7 @@ def load_config(
         raw_config = {}
     if not isinstance(raw_config, dict):
         raise ConfigError(f"Configuration in {config_path} must be a YAML mapping.")
+    raw_config = normalise_modes(raw_config)
     validate_config(raw_config)
 
     selected_profile = profile or raw_config.get("profile") or "local"
@@ -246,6 +271,7 @@ def load_config(
     if flags:
         _merge(values, flags, origins, "command-line")
 
+    values = normalise_modes(values)
     validate_config(values)
     values = _resolve_paths(values, config_path.parent)
     return LoadedConfig(values=values, origins=origins, path=config_path)

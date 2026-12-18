@@ -1,0 +1,7 @@
+# Entrées synthétiques du parcours devis (jamais de données réelles).
+inputs:
+  clientId: C-1001
+  produits:
+    - P-AUTO
+    - P-HABITATION
+    - P-SANTE

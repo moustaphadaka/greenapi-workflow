@@ -1,0 +1,92 @@
+# Configuration de la démo « parcours devis » (P11). Données synthétiques ;
+# hôtes en boucle locale uniquement. Les chemins sont relatifs à ce fichier.
+#
+#   greenapi run --profile demo        (aucun fichier à fournir : ce fichier est utilisé)
+#
+# Cible par défaut : l'orchestrateur Spring Boot (orchestrator/, Java 17), à
+# construire une fois avec `mvn -q -f orchestrator/pom.xml package`.
+# Sans JDK, le jumeau Python joue le même parcours :
+#   greenapi run --profile demo --set target.start.command="python twin/quote_twin.py --port 8095" --set target.java_agent=false
+version: 1
+profile: demo
+project:
+  name: quote-orchestrator
+target:
+  url: "http://127.0.0.1:8095"
+  openapi: contracts/devis.openapi.yaml
+  java_agent: true
+  auth:
+    bearer_env: null
+  start:
+    command: "java -Xms64m -Xmx256m -jar orchestrator/target/quote-orchestrator.jar"
+    env:
+      SERVER_PORT: "8095"
+    health: /actuator/health
+    timeout_s: 120
+dependencies:
+  - name: clients
+    contract: contracts/clients.openapi.yaml
+    mode: mock
+    url: null
+    env: CLIENTS_API_URL
+  - name: tarification
+    contract: contracts/tarification.openapi.yaml
+    mode: mock
+    url: null
+    env: TARIFICATION_API_URL
+  - name: documents
+    contract: contracts/documents.openapi.yaml
+    mode: mock
+    url: null
+    env: DOCUMENTS_API_URL
+journeys:
+  - id: getQuote
+    arazzo: null
+    inputs: journeys/getQuote.inputs.yaml
+    repeat: 3
+record:
+  source: command
+  command: "python play_journey.py"
+  har: null
+  timeout_s: 120
+endpoints:
+  min_score: null
+  repeat: 3
+  spec_only: false
+  adr_dir: adr
+services:
+  runtime: auto
+  microcks:
+    mode: auto
+    flush_delay_s: 3
+  collector:
+    mode: auto
+methodology:
+  carbon_intensity_g_per_kwh:
+    value: 41.224
+    low: 40.337
+    high: 78.553
+    year: 2025
+    source: >-
+      Ember, Yearly electricity data, France, emissions intensity of total
+      generation (gCO2e per kWh): 2025 value; low and high are the lowest and
+      highest yearly values from 2019 to 2025. CC BY 4.0.
+    url: https://ember-energy.org/data/yearly-electricity-data/
+budgets:
+  getQuote:
+    max_calls: 10
+    max_wire_kb: 100
+    max_latency_ms: 1500
+    forbid:
+      - n_plus_one
+    regression:
+      calls_pct: 0
+      wire_bytes_pct: 5
+simulation:
+  variant_version: "{version}-optimised"
+  apply: [batch, fields, dedupe, compression, conditional_get]
+report:
+  dir: ../../reports/greenapi
+ci:
+  baseline: baseline/journeys-report.json
+  allow_no_baseline: true

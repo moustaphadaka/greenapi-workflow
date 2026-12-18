@@ -1,0 +1,153 @@
+openapi: 3.0.3
+info:
+  title: clients-api
+  version: "1.0"
+  description: >-
+    Clients — dépendance de l'orchestrateur de devis (démo greenapi).
+    Données synthétiques uniquement. Les exemples nommés servent de mocks Microcks.
+servers:
+  - url: http://clients.demo.invalid
+paths:
+  /clients/{clientId}:
+    get:
+      operationId: getClient
+      summary: Fiche client
+      x-microcks-operation:
+        delay: 30
+      parameters:
+        - name: clientId
+          in: path
+          required: true
+          schema:
+            type: string
+          examples:
+            C-1001:
+              value: C-1001
+      responses:
+        "200":
+          description: Fiche client
+          headers:
+            ETag:
+              schema:
+                type: string
+              examples:
+                C-1001:
+                  value: '"clients-C-1001-v3"'
+            Cache-Control:
+              schema:
+                type: string
+              examples:
+                C-1001:
+                  value: max-age=300
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Client"
+              examples:
+                C-1001:
+                  value:
+                    id: C-1001
+                    civilite: Mme
+                    nom: Martin
+                    prenom: Camille
+                    dateNaissance: "1985-04-12"
+                    segment: PARTICULIER
+                    dossierId: DOS-4242
+                    email: camille.martin@demo.invalid
+                    telephone: "+33 1 00 00 00 00"
+                    adresse:
+                      ligne1: 12 rue des Exemples
+                      codePostal: "75000"
+                      ville: Paris
+                      pays: FR
+                    fidelite:
+                      anciennete: 6
+                      niveau: OR
+                    consentements:
+                      marketing: false
+                      partenaires: false
+        "404":
+          description: Client inconnu
+  /clients/{clientId}/preferences:
+    get:
+      operationId: getClientPreferences
+      summary: Préférences de contact du client
+      x-microcks-operation:
+        delay: 20
+      parameters:
+        - name: clientId
+          in: path
+          required: true
+          schema:
+            type: string
+          examples:
+            C-1001:
+              value: C-1001
+      responses:
+        "200":
+          description: Préférences
+          headers:
+            ETag:
+              schema:
+                type: string
+              examples:
+                C-1001:
+                  value: '"prefs-C-1001-v1"'
+            Cache-Control:
+              schema:
+                type: string
+              examples:
+                C-1001:
+                  value: max-age=300
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preferences"
+              examples:
+                C-1001:
+                  value:
+                    clientId: C-1001
+                    canal: EMAIL
+                    langue: fr
+                    frequence: MENSUELLE
+                    horaires: SOIREE
+components:
+  schemas:
+    Client:
+      type: object
+      required: [id, nom, prenom, dossierId]
+      properties:
+        id: {type: string}
+        civilite: {type: string}
+        nom: {type: string}
+        prenom: {type: string}
+        dateNaissance: {type: string, format: date}
+        segment: {type: string}
+        dossierId: {type: string}
+        email: {type: string}
+        telephone: {type: string}
+        adresse:
+          type: object
+          properties:
+            ligne1: {type: string}
+            codePostal: {type: string}
+            ville: {type: string}
+            pays: {type: string}
+        fidelite:
+          type: object
+          properties:
+            anciennete: {type: integer}
+            niveau: {type: string}
+        consentements:
+          type: object
+          properties:
+            marketing: {type: boolean}
+            partenaires: {type: boolean}
+    Preferences:
+      type: object
+      properties:
+        clientId: {type: string}
+        canal: {type: string}
+        langue: {type: string}
+        frequence: {type: string}
+        horaires: {type: string}

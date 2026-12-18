@@ -175,6 +175,7 @@ class ContainerSpec:
     args: list[str] = field(default_factory=list)
     ready: Callable[[], bool] | None = None
     ready_timeout_s: float = 90.0
+    user: str | None = None
 
 
 def pid_alive(pid: int) -> bool:
@@ -242,6 +243,8 @@ class ServiceManager:
         ]
         if spec.memory:
             args += ["--memory", spec.memory]
+        if spec.user:
+            args += ["--user", spec.user]
         for port in spec.ports:
             args += ["-p", f"{port.host_ip}:{port.host_port}:{port.container_port}"]
         for key, value in sorted(spec.env.items()):

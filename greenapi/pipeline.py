@@ -1,9 +1,12 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+import _thread
+import threading
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Callable, Mapping, Sequence
 
+from greenapi.errors import EnvironmentProblem, GreenapiError
 from greenapi.plugins import PluginError, Registry, StageResult
 
 STAGE_ORDER = (
@@ -16,6 +19,45 @@ STAGE_ORDER = (
     "simulate",
     "gate",
 )
+
+
+class StageTimeout(EnvironmentProblem):
+    """A stage ran longer than its timeout (exit 6)."""
+
+
+@dataclass
+class StageTimer:
+    """Interrupts the main thread when a stage runs past its timeout.
+
+    Blocking calls inside greenapi carry their own timeouts, so the interrupt
+    is delivered as soon as the stage returns to Python code.
+    """
+
+    stage: str
+    timeout_s: float | None
+    fired: bool = False
+    _timer: threading.Timer | None = field(default=None, repr=False)
+
+    def __enter__(self) -> "StageTimer":
+        if self.timeout_s and self.timeout_s > 0 and threading.current_thread() is threading.main_thread():
+            self._timer = threading.Timer(self.timeout_s, self._fire)
+            self._timer.daemon = True
+            self._timer.start()
+        return self
+
+    def _fire(self) -> None:
+        self.fired = True
+        _thread.interrupt_main()
+
+    def __exit__(self, exc_type: Any, exc: Any, traceback: Any) -> bool:
+        if self._timer is not None:
+            self._timer.cancel()
+        if self.fired and exc_type is KeyboardInterrupt:
+            raise StageTimeout(
+                f"Stage {self.stage} did not finish within {self.timeout_s:g} s.",
+                fix="Raise services.stage_timeout_s, or check the services the stage waits for.",
+            ) from exc
+        return False
 
 
 @dataclass(frozen=True)
@@ -67,6 +109,8 @@ def run_pipeline(
     on_stage_complete: (
         Callable[[str, StageResult, datetime, datetime], None] | None
     ) = None,
+    on_stage_start: Callable[[str], None] | None = None,
+    stage_timeout_s: float | None = None,
 ) -> PipelineResult:
     stages_to_run = select_stages(
         only=only,
@@ -79,14 +123,31 @@ def run_pipeline(
 
     results: list[tuple[str, StageResult]] = []
     exit_codes: list[int] = []
-    run_context: dict[str, Any] = dict(context or {})
+    # A dict context is shared with the stages, so what they add (the gate
+    # outcome) stays visible to the caller; any other mapping is copied.
+    run_context: dict[str, Any] = context if isinstance(context, dict) else dict(context or {})
     for name in stages_to_run:
         stage = registry.get("stage", name)
         run = getattr(stage, "run", None)
         if not callable(run):
             raise PluginError(f"Stage {name!r} does not expose run(context).")
+        if on_stage_start is not None:
+            on_stage_start(name)
         started_at = datetime.now(timezone.utc)
-        result = run(run_context)
+        try:
+            with StageTimer(name, stage_timeout_s):
+                result = run(run_context)
+        except GreenapiError as error:
+            result = StageResult("failed", error.describe(), exit_code=error.exit_code)
+        except KeyboardInterrupt:
+            if on_stage_complete is not None:
+                on_stage_complete(
+                    name,
+                    StageResult("failed", "interrupted (Ctrl+C)", exit_code=130),
+                    datetime.now(timezone.utc) if started_at is None else started_at,
+                    datetime.now(timezone.utc),
+                )
+            raise
         ended_at = datetime.now(timezone.utc)
         if not isinstance(result, StageResult):
             raise PluginError(f"Stage {name!r} did not return a StageResult.")

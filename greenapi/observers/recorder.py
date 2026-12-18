@@ -340,6 +340,7 @@ class RecordingProxy:
             request_body=body,
             start=start,
             http_version="HTTP/1.1",
+            base_path=upstream.path.rstrip("/"),
         )
 
         if route.direction == "egress" and route.mode == "real" and is_write(method) and not self.policy.allow_writes:

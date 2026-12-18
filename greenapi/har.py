@@ -60,6 +60,9 @@ class Exchange:
     client_aborted: bool = False
     refused: bool = False
     streamed: bool = False
+    # Path of the upstream base URL (e.g. Microcks ``/rest/<api>/<version>``):
+    # templates are computed on the path below it, as written in the contract.
+    base_path: str = ""
 
 
 def header_value(headers: Iterable[tuple[str, str]], name: str) -> str | None:
@@ -239,7 +242,13 @@ class EntryBuilder:
     ) -> dict[str, Any]:
         capture = self.policy.capture_bodies
         parts = urlsplit(exchange.url)
-        template, path_values = self.templater.template(parts.path or "/")
+        base = (exchange.base_path or "").rstrip("/")
+        path = parts.path or "/"
+        if base and (path == base or path.startswith(base + "/")):
+            path = path[len(base):] or "/"
+        else:
+            base = ""
+        template, path_values = self.templater.template(path)
         path_params = self._named_values((name, unquote(value)) for name, value in path_values)
         query_pairs = parse_qsl(parts.query, keep_blank_values=True)
         query_fields = self._named_values(query_pairs)
@@ -289,7 +298,7 @@ class EntryBuilder:
         sent_ms = (exchange.sent or exchange.start) * 1000.0
         first_ms = (exchange.first_byte or exchange.end or exchange.start) * 1000.0
         origin = f"{parts.scheme}://{parts.netloc}"
-        url = exchange.url if capture else origin + template
+        url = exchange.url if capture else origin + base + template
 
         request: dict[str, Any] = {
             "method": exchange.method.upper(),
@@ -355,6 +364,7 @@ class EntryBuilder:
             "parent_span_id": trace["span_id"] if trace else None,
             "operation": operation,
             "path_template": template,
+            "base_path": base or None,
             "path_params": path_params,
             "query_fields": query_fields,
             "request_fields": request_fields,

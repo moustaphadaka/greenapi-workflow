@@ -145,6 +145,16 @@ class MicrocksClient:
             return False
         return status < 400
 
+    def version(self) -> str | None:
+        """Best effort: the version Microcks reports, or None."""
+
+        try:
+            data = self._json("GET", "/api/version/info")
+        except (EnvironmentProblem, ValueError):
+            return None
+        value = data.get("versionId") if isinstance(data, dict) else None
+        return str(value) if value else None
+
     def upload(self, content: bytes, filename: str, *, main: bool) -> str:
         boundary = "greenapi-" + uuid.uuid4().hex
         body = (

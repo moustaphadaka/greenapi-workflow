@@ -1,0 +1,209 @@
+openapi: 3.0.3
+info:
+  title: devis-api
+  version: "1.0"
+  description: >-
+    API de l'orchestrateur de devis (démo greenapi, données synthétiques).
+    Chaque endpoint, pris isolément, applique les bonnes pratiques (gzip, ETag,
+    filtrage `fields`, pagination) ; le parcours, lui, cache des anti-patterns.
+servers:
+  - url: http://127.0.0.1:8095
+paths:
+  /devis:
+    get:
+      operationId: listDevis
+      summary: Liste paginée des devis
+      parameters:
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 0, default: 0}
+        - name: size
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100, default: 20}
+        - name: fields
+          in: query
+          description: Champs à retourner, séparés par des virgules (DE08).
+          schema: {type: string}
+          example: id,statut
+      responses:
+        "200":
+          description: Page de devis
+          headers:
+            ETag:
+              schema: {type: string}
+            Cache-Control:
+              schema: {type: string}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PageDevis"
+    post:
+      operationId: createDevis
+      summary: Crée un devis pour un client et une liste de produits
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DemandeDevis"
+            example:
+              clientId: C-1001
+              produits: [P-AUTO, P-HABITATION, P-SANTE]
+      responses:
+        "201":
+          description: Devis créé (tarification en cours)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Devis"
+        "400":
+          description: Demande invalide
+  /devis/{devisId}:
+    get:
+      operationId: getDevis
+      summary: Un devis
+      parameters:
+        - $ref: "#/components/parameters/devisId"
+        - name: fields
+          in: query
+          description: Champs à retourner, séparés par des virgules (DE08).
+          schema: {type: string}
+          example: id,statut,primeTotale
+      responses:
+        "200":
+          description: Le devis
+          headers:
+            ETag:
+              schema: {type: string}
+            Cache-Control:
+              schema: {type: string}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Devis"
+        "304":
+          description: Non modifié (If-None-Match)
+        "404":
+          description: Devis inconnu
+  /devis/{devisId}/statut:
+    get:
+      operationId: getDevisStatut
+      summary: Statut du devis (le client de base l'interroge en boucle)
+      parameters:
+        - $ref: "#/components/parameters/devisId"
+      responses:
+        "200":
+          description: Statut
+          headers:
+            Cache-Control:
+              schema: {type: string}
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: {type: string}
+                  statut: {type: string, enum: [EN_COURS, PRET]}
+        "404":
+          description: Devis inconnu
+  /devis/{devisId}/synthese:
+    get:
+      operationId: getDevisSynthese
+      summary: Synthèse du devis (client, dossier, préférences)
+      parameters:
+        - $ref: "#/components/parameters/devisId"
+        - name: fields
+          in: query
+          schema: {type: string}
+      responses:
+        "200":
+          description: Synthèse
+          headers:
+            ETag:
+              schema: {type: string}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Synthese"
+        "404":
+          description: Devis inconnu
+  /devis/{devisId}/evenements:
+    get:
+      operationId: streamDevisEvenements
+      summary: Flux d'événements du devis (Server-Sent Events, AR01)
+      parameters:
+        - $ref: "#/components/parameters/devisId"
+      responses:
+        "200":
+          description: Événements jusqu'à "PRET"
+          content:
+            text/event-stream:
+              schema: {type: string}
+components:
+  parameters:
+    devisId:
+      name: devisId
+      in: path
+      required: true
+      schema: {type: string}
+      example: D-DEMO
+  schemas:
+    DemandeDevis:
+      type: object
+      required: [clientId, produits]
+      properties:
+        clientId: {type: string}
+        produits:
+          type: array
+          minItems: 1
+          items: {type: string}
+    Ligne:
+      type: object
+      properties:
+        produitId: {type: string}
+        libelle: {type: string}
+        primeAnnuelle: {type: number}
+    Devis:
+      type: object
+      properties:
+        id: {type: string}
+        clientId: {type: string}
+        statut: {type: string, enum: [EN_COURS, PRET]}
+        lignes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Ligne"
+        primeTotale: {type: number}
+        devise: {type: string}
+    PageDevis:
+      type: object
+      properties:
+        page: {type: integer}
+        size: {type: integer}
+        total: {type: integer}
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Devis"
+        next: {type: string, nullable: true}
+    Synthese:
+      type: object
+      properties:
+        id: {type: string}
+        client:
+          type: object
+          properties:
+            nom: {type: string}
+            prenom: {type: string}
+        dossier:
+          type: object
+          properties:
+            statut: {type: string}
+            niveauRisque: {type: string}
+            bonusMalus: {type: number}
+        preferences:
+          type: object
+          properties:
+            canal: {type: string}
+            langue: {type: string}
+        primeTotale: {type: number}

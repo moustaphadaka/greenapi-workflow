@@ -6,6 +6,7 @@
   "additionalProperties": false,
   "properties": {
     "schema": {"type": "string", "enum": ["greenapi.journeys/v1"]},
+    "attribution": {"type": "object"},
     "tool": {
       "type": "object",
       "required": ["name", "version"],
@@ -48,7 +49,9 @@
         "server_power_w": {"type": "object"},
         "carbon_intensity_g_per_kwh": {"type": "object"},
         "mock_wh_per_call": {"type": "number"},
-        "embodied": {"type": "string"}
+        "embodied": {"type": "string"},
+        "statement": {"type": "string"},
+        "excluded": {"type": "array", "items": {"type": "string"}}
       }
     },
     "endpoints": {
@@ -68,7 +71,15 @@
         },
         "min_score": {"type": ["number", "null"]},
         "report": {"type": ["string", "null"]},
-        "dashboard": {"type": ["string", "null"]}
+        "dashboard": {"type": ["string", "null"]},
+        "spectral": {"type": "string", "enum": ["ok", "skipped"]},
+        "grade": {"type": ["string", "null"]},
+        "endpoints": {"type": "array", "items": {"type": "object"}},
+        "green": {"type": ["boolean", "null"]},
+        "green_definition": {"type": "string"},
+        "mode": {"type": "string", "enum": ["live", "spec-only"]},
+        "analyzer_exit_code": {"type": ["integer", "null"]},
+        "reason": {"type": ["string", "null"]}
       }
     },
     "journeys": {
@@ -117,11 +128,13 @@
                 "required": ["value", "low", "high"],
                 "additionalProperties": false,
                 "properties": {
-                  "value": {"type": "number"},
-                  "low": {"type": "number"},
-                  "high": {"type": "number"}
+                  "value": {"type": ["number", "null"]},
+                  "low": {"type": ["number", "null"]},
+                  "high": {"type": ["number", "null"]}
                 }
-              }
+              },
+              "breakdown": {"type": "object"},
+              "notes": {"type": "array", "items": {"type": "string"}}
             }
           },
           "steps": {
@@ -206,7 +219,9 @@
                     "action": {"type": "string"},
                     "parameters": {"type": "object"},
                     "priority": {"type": "string", "enum": ["high", "medium", "low"]},
-                    "adr_template": {"type": ["string", "null"]}
+                    "adr_template": {"type": ["string", "null"]},
+                    "summary": {"type": "string"},
+                    "adr_reason": {"type": ["string", "null"]}
                   }
                 }
               }
@@ -225,7 +240,13 @@
               "after": {"type": "object"},
               "delta": {"type": "object"},
               "not_modelled": {"type": "array", "items": {"type": "string"}},
-              "projected_budget": {"type": "object"}
+              "projected_budget": {"type": "object"},
+              "assumptions": {"type": "array", "items": {"type": "string"}},
+              "applied": {"type": "array", "items": {"type": "object"}},
+              "resolved_signals": {"type": "array", "items": {"type": "string"}},
+              "label": {"type": "string"},
+              "status": {"type": "string", "enum": ["ok", "skipped", "failed"]},
+              "reason": {"type": ["string", "null"]}
             }
           },
           "budget": {
@@ -251,7 +272,11 @@
         "instance": {"type": ["string", "null"]},
         "imported": {"type": "array"},
         "invocations_delta": {"type": "object"},
-        "cross_check": {"type": "string", "enum": ["match", "mismatch", "unreliable", "skipped"]}
+        "cross_check": {"type": "string", "enum": ["match", "mismatch", "unreliable", "skipped"]},
+        "cross_check_details": {"type": "object"},
+        "flush_delay_s": {"type": "number"},
+        "mocks": {"type": "array", "items": {"type": "object"}},
+        "residue": {"type": "array", "items": {"type": "string"}}
       }
     },
     "adr": {
@@ -270,7 +295,8 @@
       "properties": {
         "status": {"type": "string", "enum": ["passed", "failed"]},
         "exit_code": {"type": "integer"},
-        "reasons": {"type": "array", "items": {"type": "string"}}
+        "reasons": {"type": "array", "items": {"type": "string"}},
+        "notices": {"type": "array", "items": {"type": "string"}}
       }
     }
   }

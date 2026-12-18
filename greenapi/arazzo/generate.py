@@ -125,7 +125,20 @@ def _linkable(item: Mapping[str, Any], min_length: int) -> bool:
     return True
 
 
-def _confidence(parameter: str, pointer: str, size: int) -> str:
+def _resource_names(template: str | None) -> list[str]:
+    """Literal path segments of an operation, singular and plural forms."""
+
+    names: list[str] = []
+    for segment in str(template or "").split("/"):
+        if not segment or segment.startswith("{"):
+            continue
+        name = _normalise_name(segment)
+        if name:
+            names.extend({name, name[:-1] if name.endswith("s") and len(name) > 3 else name})
+    return names
+
+
+def _confidence(parameter: str, pointer: str, size: int, source_template: str | None = None) -> str:
     last = pointer.rstrip("/").rsplit("/", 1)[-1]
     if last.isdigit():
         parts = pointer.strip("/").split("/")
@@ -134,6 +147,13 @@ def _confidence(parameter: str, pointer: str, size: int) -> str:
     shorter = min(len(wanted), len(offered))
     if offered and (wanted == offered or (shorter >= 3 and (wanted.endswith(offered) or offered.endswith(wanted)))):
         return "high"
+    if offered in ("id", "uuid", "key") and wanted.endswith(offered) and len(wanted) > len(offered):
+        # REST convention: the `id` returned by an operation on resource `devis`
+        # is the `{devisId}` of the following calls.
+        resource = wanted[: -len(offered)]
+        if resource in _resource_names(source_template):
+            return "high"
+        return "medium"
     if size >= 8:
         return "medium"
     return "low"
@@ -195,6 +215,7 @@ def generate_workflow(
     steps: list[dict[str, Any]] = []
     used_ids: dict[str, int] = {}
     operations: dict[tuple[str, str], str] = {}
+    step_templates: dict[str, str] = {}
     threshold = CONFIDENCE_ORDER.get(min_link_confidence, 1)
 
     def output_name(step_id: str, pointer: str) -> str:
@@ -234,7 +255,7 @@ def generate_workflow(
         digest = item.get("hash")
         if digest in produced and _linkable(item, min_value_length):
             source_step, pointer, size = produced[digest]
-            confidence = _confidence(parameter, pointer, size)
+            confidence = _confidence(parameter, pointer, size, step_templates.get(source_step))
             if CONFIDENCE_ORDER[confidence] >= threshold:
                 name = output_name(source_step, pointer)
                 links.append(Link(step_id, parameter, source_step, pointer, name, confidence))
@@ -254,6 +275,7 @@ def generate_workflow(
         base_id = re.sub(r"[^A-Za-z0-9_\-]", "_", operation_id)
         used_ids[base_id] = used_ids.get(base_id, 0) + 1
         step_id = base_id if used_ids[base_id] == 1 else f"{base_id}-{used_ids[base_id]}"
+        step_templates[step_id] = template
         step: dict[str, Any] = {
             "stepId": step_id,
             "operationId": f"$sourceDescriptions.{source_name}.{operation_id}",
