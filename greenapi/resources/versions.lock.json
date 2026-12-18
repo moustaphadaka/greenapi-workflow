@@ -8,6 +8,7 @@
       "tag": "1.16.0-native",
       "digest": "sha256:fb2eddd6cf566737c5e7cc816c956e8cd1e4a0c2112d864b897e4e64e0598561",
       "memory_limit": "1g",
+      "bundle": true,
       "verified_by_spike": false
     },
     "collector": {
@@ -15,6 +16,7 @@
       "tag": "0.167.0",
       "digest": "sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0",
       "memory_limit": "256m",
+      "bundle": true,
       "note": "the contrib distribution ships the file exporter (alpha)",
       "verified_by_spike": false
     },
@@ -41,5 +43,38 @@
   "spectral": {
     "package": "@stoplight/spectral-cli",
     "version": "6.17.1"
+  },
+  "actions": {
+    "note": "commit SHAs read on 2026-12-18 from each public release page (the commit link of the release); pinned in templates/ci/greenapi-journeys.yml with the version as a comment",
+    "actions/checkout": {
+      "tag": "v7.0.1",
+      "sha": "3d3c42e5aac5ba805825da76410c181273ba90b1",
+      "read_from": "https://github.com/actions/checkout/releases/tag/v7.0.1",
+      "verified_by_spike": false
+    },
+    "actions/setup-python": {
+      "tag": "v7.1.0",
+      "sha": "6d4fd22b20465ccc0f7354476588e8df7c9ca0e0",
+      "read_from": "https://github.com/actions/setup-python/releases/tag/v7.1.0",
+      "verified_by_spike": false
+    },
+    "actions/setup-java": {
+      "tag": "v6.3.0",
+      "sha": "d1374f8ac74474200d16ef8ecee22c7ae7a51880",
+      "read_from": "https://github.com/actions/setup-java/releases/tag/v6.3.0",
+      "verified_by_spike": false
+    },
+    "actions/cache": {
+      "tag": "v6.1.0",
+      "sha": "55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
+      "read_from": "https://github.com/actions/cache/releases/tag/v6.1.0",
+      "verified_by_spike": false
+    },
+    "actions/upload-artifact": {
+      "tag": "v7.0.2",
+      "sha": "cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+      "read_from": "https://github.com/actions/upload-artifact/releases/tag/v7.0.2",
+      "verified_by_spike": false
+    }
   }
 }

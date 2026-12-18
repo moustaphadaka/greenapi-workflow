@@ -1,0 +1,98 @@
+{
+  "config": {
+    "project": {
+      "name": "quote-orchestrator"
+    },
+    "report": {
+      "lang": "fr"
+    }
+  },
+  "exit_code": 3,
+  "fallback": false,
+  "images": {},
+  "java_agent": null,
+  "observers": {
+    "microcks": "ok",
+    "recorder": "ok",
+    "runner": "ok",
+    "traces": "skipped"
+  },
+  "run": {
+    "duration_s": 6.0,
+    "ended_at": "2026-12-18T09:00:06.000Z",
+    "id": "20261218-090000-demo",
+    "profile": "demo",
+    "started_at": "2026-12-18T09:00:00.000Z",
+    "timestamp": "2026-12-18T09:00:00.000Z"
+  },
+  "stages": {
+    "analyze": {
+      "duration_s": 0.5,
+      "ended_at": "2026-12-18T09:00:01.000Z",
+      "message": "getQuote: completed, 12 calls, 12 signals (traces skipped, Microcks cross-check match)",
+      "next_command": "greenapi simulate --resume reports/greenapi/runs/20261218-142442-demo",
+      "started_at": "2026-12-18T09:00:01.000Z",
+      "status": "ok"
+    },
+    "endpoints": {
+      "duration_s": 0.5,
+      "ended_at": "2026-12-18T09:00:01.000Z",
+      "message": "season-1 score 57/123 (grade D, spectral skipped)",
+      "next_command": "greenapi record --resume reports/greenapi/runs/20261218-142442-demo",
+      "started_at": "2026-12-18T09:00:01.000Z",
+      "status": "ok"
+    },
+    "gate": {
+      "duration_s": 0.5,
+      "ended_at": "2026-12-18T09:00:01.000Z",
+      "message": "verdict failed (exit 3); budgets: failed — ADR 11 (0011-journey-budget.md) failed (journey check).",
+      "next_command": "greenapi report reports/greenapi/runs/20261218-142442-demo",
+      "started_at": "2026-12-18T09:00:01.000Z",
+      "status": "ok"
+    },
+    "mock": {
+      "duration_s": 0.5,
+      "ended_at": "2026-12-18T09:00:01.000Z",
+      "message": "3 mocked dependencies in Microcks (run-scoped); recorded examples not added (safety.capture_bodies is false): mocks answer with contract examples",
+      "next_command": "greenapi model --resume reports/greenapi/runs/20261218-142442-demo",
+      "started_at": "2026-12-18T09:00:01.000Z",
+      "status": "ok"
+    },
+    "model": {
+      "duration_s": 0.5,
+      "ended_at": "2026-12-18T09:00:01.000Z",
+      "message": "getQuote: generated, 3 steps, 2 links (lint: skipped)",
+      "next_command": "greenapi replay --resume reports/greenapi/runs/20261218-142442-demo",
+      "started_at": "2026-12-18T09:00:01.000Z",
+      "status": "ok"
+    },
+    "record": {
+      "duration_s": 0.5,
+      "ended_at": "2026-12-18T09:00:01.000Z",
+      "message": "getQuote via command: 5 external calls, 7 internal calls",
+      "next_command": "greenapi mock --resume reports/greenapi/runs/20261218-142442-demo",
+      "started_at": "2026-12-18T09:00:01.000Z",
+      "status": "ok"
+    },
+    "replay": {
+      "duration_s": 0.5,
+      "ended_at": "2026-12-18T09:00:01.000Z",
+      "message": "getQuote: 3/3 runs ok, 36 recorded calls",
+      "next_command": "greenapi analyze --resume reports/greenapi/runs/20261218-142442-demo",
+      "started_at": "2026-12-18T09:00:01.000Z",
+      "status": "ok"
+    },
+    "simulate": {
+      "duration_s": 0.5,
+      "ended_at": "2026-12-18T09:00:01.000Z",
+      "message": "getQuote: -3 calls, -202327 bytes on mocks (-98.7 %) — simulated on mocks",
+      "next_command": "greenapi gate --resume reports/greenapi/runs/20261218-142442-demo",
+      "started_at": "2026-12-18T09:00:01.000Z",
+      "status": "ok"
+    }
+  },
+  "tool": {
+    "name": "greenapi",
+    "version": "0.1.0"
+  }
+}

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="__LANG__" data-lang="__LANG__" data-run="__RUN_ID__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="greenapi">
+<title>__TITLE__</title>
+<style>
+:root {
+__PALETTE__
+  color-scheme: light;
+}
+html[data-lang="fr"] .t-en, html[data-lang="en"] .t-fr { display: none !important; }
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--background);
+}
+a { color: var(--accent); }
+code.path { overflow-wrap: normal; word-break: normal; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: .92em; background: var(--surface); color: var(--text); padding: 0 .25em; border-radius: .25em; overflow-wrap: anywhere; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.skip { position: absolute; left: -10000px; top: auto; }
+.skip:focus { left: 1rem; top: 1rem; z-index: 10; padding: .5rem 1rem; background: var(--background); color: var(--accent); }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.page-header, main, .page-footer, .toc, .banner { max-width: 72rem; margin-left: auto; margin-right: auto; padding-left: 1rem; padding-right: 1rem; }
+.page-header { padding-top: 1rem; }
+.title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+h1 { font-size: 1.6rem; margin: .25rem 0; }
+h2 { font-size: 1.35rem; margin: 0 0 .75rem; }
+h3 { font-size: 1.12rem; margin: 1rem 0 .5rem; }
+h4 { font-size: 1rem; margin: .75rem 0 .35rem; }
+.lang-toggle, .download {
+  font: inherit; font-weight: 600; color: var(--accent); background: var(--background);
+  border: 2px solid var(--accent); border-radius: .5rem; padding: .3rem .9rem; cursor: pointer;
+}
+.lang-toggle:hover, .download:hover { background: var(--info-bg); }
+.facts { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin: .5rem 0; }
+.facts dt { font-size: .85rem; color: var(--muted); }
+.facts dd { margin: 0; font-weight: 600; }
+.banner { display: block; margin-top: .75rem; margin-bottom: .75rem; padding: .75rem 1rem; color: var(--banner-text); background: var(--banner-bg); border-radius: .5rem; }
+.toc ol, .subnav ol { list-style: none; display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding: 0; margin: .5rem 0; }
+.toc { border-bottom: 1px solid var(--border); padding-bottom: .5rem; }
+.card { background: var(--background); border: 1px solid var(--border); border-radius: .75rem; padding: 1rem 1.25rem; margin: 1rem 0; }
+.view { border-top: 1px solid var(--border); padding-top: .5rem; margin-top: 1rem; }
+.journey > h2 .status { font-size: .9rem; vertical-align: middle; }
+.status { display: inline-flex; align-items: baseline; gap: .3em; padding: .05em .55em; border-radius: .4em; font-weight: 600; white-space: nowrap; }
+.tone-pass { color: var(--pass-text); background: var(--pass-bg); }
+.tone-fail { color: var(--fail-text); background: var(--fail-bg); }
+.tone-warn { color: var(--warn-text); background: var(--warn-bg); }
+.tone-skip { color: var(--skip-text); background: var(--skip-bg); }
+.tone-info { color: var(--info-text); background: var(--info-bg); }
+.badge { display: inline-block; padding: 0 .45em; border-radius: .4em; font-size: .85em; font-weight: 600; }
+.badge.big { font-size: 1rem; padding: .15em .6em; }
+.verdict-line { font-size: 1.15rem; display: flex; flex-wrap: wrap; gap: .75rem; align-items: baseline; }
+.headline { font-size: 1.1rem; color: var(--fail-text); background: var(--fail-bg); padding: .5rem .75rem; border-radius: .5rem; }
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1.5rem; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; margin: .5rem 0; font-size: .95rem; }
+th, td { text-align: left; vertical-align: top; padding: .35rem .5rem; border-bottom: 1px solid var(--border); }
+th { background: var(--surface); }
+caption { text-align: left; font-weight: 600; padding: .25rem 0; }
+.muted { color: var(--muted); }
+.signal { border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: .5rem; padding: .5rem 1rem; margin: .75rem 0; }
+.signal h4 { margin-top: .25rem; }
+.rule-title { font-style: italic; }
+.evidence { display: grid; grid-template-columns: max-content 1fr; gap: .2rem 1rem; }
+.evidence div { display: contents; }
+.evidence dd { margin: 0; overflow-wrap: anywhere; }
+.calltree, .calls { list-style: none; padding-left: 0; margin: .25rem 0; }
+.calls { padding-left: 1.5rem; border-left: 2px solid var(--border); margin-left: .5rem; }
+.node { padding: .3rem 0; }
+.step-node .name { font-weight: 700; }
+.figure { white-space: nowrap; color: var(--muted); }
+.bar { display: block; width: 100%; max-width: 28rem; height: 6px; margin-top: .25rem; }
+.bar-step rect { fill: var(--bar); }
+.bar-call rect { fill: var(--bar-call); }
+pre.arazzo { background: var(--surface); color: var(--text); padding: .75rem; border-radius: .5rem; overflow: auto; max-height: 36rem; font-size: .85rem; }
+pre.arazzo code { background: none; padding: 0; }
+mark.expr { color: var(--mark-text); background: var(--mark-bg); border-radius: .2em; }
+summary { cursor: pointer; font-weight: 600; color: var(--accent); margin: .5rem 0; }
+.page-footer { padding-bottom: 2rem; font-size: .9rem; }
+@media print {
+  .toc, .subnav, .lang-toggle, .download, .skip { display: none !important; }
+  body { font-size: 10pt; }
+  .card { border: none; padding: 0; margin: 0 0 1rem; break-inside: auto; }
+  .signal, table, .verdict-line, .banner { break-inside: avoid; }
+  h2, h3, h4 { break-after: avoid; }
+  pre.arazzo { max-height: none; overflow: visible; white-space: pre-wrap; }
+  a { color: var(--text); text-decoration: none; }
+  summary { color: var(--text); }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+__BODY__
+<script type="application/json" id="greenapi-i18n">__I18N_JSON__</script>
+<script type="application/json" id="greenapi-report">__REPORT_JSON__</script>
+<script type="application/json" id="greenapi-run">__RUN_JSON__</script>
+<script>
+(function () {
+  "use strict";
+  var root = document.documentElement;
+  var dict = JSON.parse(document.getElementById("greenapi-i18n").textContent);
+  var runId = root.getAttribute("data-run") || "";
+  function apply(lang) {
+    root.setAttribute("data-lang", lang);
+    root.setAttribute("lang", lang);
+    document.title = dict[lang]["doc.title"] + (runId ? " \u2014 " + runId : "");
+    var labelled = document.querySelectorAll("[data-label-" + lang + "]");
+    for (var i = 0; i < labelled.length; i++) {
+      labelled[i].setAttribute("aria-label", labelled[i].getAttribute("data-label-" + lang));
+    }
+  }
+  var toggle = document.getElementById("lang-toggle");
+  if (toggle) {
+    toggle.addEventListener("click", function () {
+      apply(root.getAttribute("data-lang") === "fr" ? "en" : "fr");
+    });
+  }
+  var buttons = document.querySelectorAll("button[data-download]");
+  for (var b = 0; b < buttons.length; b++) {
+    buttons[b].addEventListener("click", function (event) {
+      var button = event.currentTarget;
+      var source = document.getElementById(button.getAttribute("data-download"));
+      if (!source) { return; }
+      var blob = new Blob([source.textContent], { type: "application/yaml" });
+      var link = document.createElement("a");
+      link.download = button.getAttribute("data-filename") || "workflow.arazzo.yaml";
+      link.href = URL.createObjectURL(blob);
+      document.body.appendChild(link);
+      link.click();
+      setTimeout(function () { URL.revokeObjectURL(link.href); link.remove(); }, 0);
+    });
+  }
+  window.addEventListener("beforeprint", function () {
+    var all = document.querySelectorAll("details");
+    for (var d = 0; d < all.length; d++) { all[d].setAttribute("open", ""); }
+  });
+})();
+</script>
+</body>
+</html>

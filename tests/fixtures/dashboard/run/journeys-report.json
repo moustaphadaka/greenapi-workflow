@@ -1,0 +1,1602 @@
+{
+  "adr": {
+    "results": [
+      {
+        "adr": "11",
+        "checks": [
+          {
+            "evidence": [
+              {
+                "kind": "journey",
+                "value": "getQuote max_calls=12 (limite 10)"
+              },
+              {
+                "kind": "journey",
+                "value": "getQuote max_wire_kb=208.045 (limite 100)"
+              }
+            ],
+            "kind": "journey_budget",
+            "ok": false,
+            "params": {
+              "forbid": [
+                "n_plus_one",
+                "duplicate_call"
+              ],
+              "journey": "getQuote",
+              "max_calls": 10,
+              "max_wire_kb": 100
+            },
+            "reason": "getQuote: max_calls 12 > 10; getQuote: max_wire_kb 208.045 > 100; getQuote: signaux interdits duplicate_call, n_plus_one"
+          }
+        ],
+        "file": "0011-journey-budget.md",
+        "ok": false,
+        "origin": "journey",
+        "skipped": false,
+        "status": "accepted",
+        "title": "Journey budget verified by greenapi (calls, bytes, forbidden signals)"
+      },
+      {
+        "adr": "12",
+        "checks": [
+          {
+            "evidence": [],
+            "kind": "journey_budget",
+            "ok": false,
+            "params": {
+              "forbid": [
+                "n_plus_one"
+              ],
+              "journey": "getQuote"
+            },
+            "reason": "getQuote: signaux interdits n_plus_one"
+          }
+        ],
+        "file": "0012-batch-calls-us05.md",
+        "ok": false,
+        "origin": "journey",
+        "skipped": false,
+        "status": "accepted",
+        "title": "Batch dependency calls instead of calling once per item (US05)"
+      }
+    ],
+    "status": "failed"
+  },
+  "attribution": {
+    "apigreenscore": {
+      "credit": "The \"API Green Score Repository (AGSR)\" is published by the API Thinking Collective",
+      "licence": "CC BY-NC-ND 4.0",
+      "titles_read_on": "2026-12-18",
+      "url": "https://github.com/API-Green-Score/APIGreenScore"
+    },
+    "creedengo": {
+      "licence": "GPL-3.0",
+      "url": "https://github.com/green-code-initiative/creedengo-rules-specifications"
+    }
+  },
+  "endpoints": {
+    "analyzer_exit_code": 0,
+    "dashboard": "endpoints/index.html",
+    "endpoints": [
+      {
+        "endpoint": "GET /actuator",
+        "green": true,
+        "rules": [
+          {
+            "passed": false,
+            "reason": "Unreachable",
+            "rule": "LO01_observability",
+            "scope": "api"
+          }
+        ]
+      },
+      {
+        "endpoint": "GET /actuator/health",
+        "green": true,
+        "rules": [
+          {
+            "passed": false,
+            "reason": "Unreachable",
+            "rule": "LO01_observability",
+            "scope": "api"
+          }
+        ]
+      },
+      {
+        "endpoint": "GET /actuator/info",
+        "green": true,
+        "rules": [
+          {
+            "passed": false,
+            "reason": "Unreachable",
+            "rule": "LO01_observability",
+            "scope": "api"
+          }
+        ]
+      },
+      {
+        "endpoint": "GET /actuator/metrics",
+        "green": true,
+        "rules": [
+          {
+            "passed": false,
+            "reason": "Unreachable",
+            "rule": "LO01_observability",
+            "scope": "api"
+          }
+        ]
+      },
+      {
+        "endpoint": "GET /devis",
+        "green": true,
+        "rules": [
+          {
+            "passed": true,
+            "reason": "Pagination params: page, size",
+            "rule": "DE11_pagination",
+            "scope": "endpoint"
+          },
+          {
+            "passed": true,
+            "reason": "Field filter params: fields",
+            "rule": "DE08_fields",
+            "scope": "endpoint"
+          },
+          {
+            "passed": true,
+            "reason": "OpenAPI info.description mentions gzip compression",
+            "rule": "DE01_compression",
+            "scope": "endpoint"
+          },
+          {
+            "passed": false,
+            "reason": "Not a delta/changes endpoint",
+            "rule": "DE06_delta",
+            "scope": "api"
+          },
+          {
+            "passed": false,
+            "reason": "Range: bytes=0-99 → 0 (not 206)",
+            "rule": "range_206",
+            "scope": "api"
+          },
+          {
+            "passed": false,
+            "reason": "No rate-limit headers in response",
+            "rule": "US07_rate_limit",
+            "scope": "api"
+          }
+        ]
+      },
+      {
+        "endpoint": "GET /devis/{devisId}",
+        "green": true,
+        "rules": [
+          {
+            "passed": true,
+            "reason": "Field filter params: fields",
+            "rule": "DE08_fields",
+            "scope": "endpoint"
+          },
+          {
+            "passed": true,
+            "reason": "OpenAPI info.description mentions gzip compression",
+            "rule": "DE01_compression",
+            "scope": "endpoint"
+          },
+          {
+            "passed": true,
+            "reason": "OpenAPI response header ETag declared",
+            "rule": "DE02_DE03_cache",
+            "scope": "endpoint"
+          },
+          {
+            "passed": false,
+            "reason": "Not a delta/changes endpoint",
+            "rule": "DE06_delta",
+            "scope": "api"
+          },
+          {
+            "passed": false,
+            "reason": "Range: bytes=0-99 → 0 (not 206)",
+            "rule": "range_206",
+            "scope": "api"
+          },
+          {
+            "passed": false,
+            "reason": "No rate-limit headers in response",
+            "rule": "US07_rate_limit",
+            "scope": "api"
+          }
+        ]
+      },
+      {
+        "endpoint": "GET /devis/{devisId}/evenements",
+        "green": false,
+        "rules": [
+          {
+            "passed": false,
+            "reason": "No field filter param (fields/select)",
+            "rule": "DE08_fields",
+            "scope": "endpoint"
+          },
+          {
+            "passed": true,
+            "reason": "OpenAPI info.description mentions gzip compression",
+            "rule": "DE01_compression",
+            "scope": "endpoint"
+          },
+          {
+            "passed": true,
+            "reason": "OpenAPI response header ETag declared",
+            "rule": "DE02_DE03_cache",
+            "scope": "endpoint"
+          },
+          {
+            "passed": false,
+            "reason": "Not a delta/changes endpoint",
+            "rule": "DE06_delta",
+            "scope": "api"
+          },
+          {
+            "passed": false,
+            "reason": "Range: bytes=0-99 → 0 (not 206)",
+            "rule": "range_206",
+            "scope": "api"
+          },
+          {
+            "passed": false,
+            "reason": "No rate-limit headers in response",
+            "rule": "US07_rate_limit",
+            "scope": "api"
+          }
+        ]
+      },
+      {
+        "endpoint": "GET /devis/{devisId}/statut",
+        "green": false,
+        "rules": [
+          {
+            "passed": false,
+            "reason": "No field filter param (fields/select)",
+            "rule": "DE08_fields",
+            "scope": "endpoint"
+          },
+          {
+            "passed": true,
+            "reason": "OpenAPI info.description mentions gzip compression",
+            "rule": "DE01_compression",
+            "scope": "endpoint"
+          },
+          {
+            "passed": true,
+            "reason": "OpenAPI response header ETag declared",
+            "rule": "DE02_DE03_cache",
+            "scope": "endpoint"
+          },
+          {
+            "passed": false,
+            "reason": "Not a delta/changes endpoint",
+            "rule": "DE06_delta",
+            "scope": "api"
+          },
+          {
+            "passed": false,
+            "reason": "Range: bytes=0-99 → 0 (not 206)",
+            "rule": "range_206",
+            "scope": "api"
+          },
+          {
+            "passed": false,
+            "reason": "No rate-limit headers in response",
+            "rule": "US07_rate_limit",
+            "scope": "api"
+          }
+        ]
+      },
+      {
+        "endpoint": "GET /devis/{devisId}/synthese",
+        "green": true,
+        "rules": [
+          {
+            "passed": true,
+            "reason": "Field filter params: fields",
+            "rule": "DE08_fields",
+            "scope": "endpoint"
+          },
+          {
+            "passed": true,
+            "reason": "OpenAPI info.description mentions gzip compression",
+            "rule": "DE01_compression",
+            "scope": "endpoint"
+          },
+          {
+            "passed": true,
+            "reason": "OpenAPI response header ETag declared",
+            "rule": "DE02_DE03_cache",
+            "scope": "endpoint"
+          },
+          {
+            "passed": false,
+            "reason": "Not a delta/changes endpoint",
+            "rule": "DE06_delta",
+            "scope": "api"
+          },
+          {
+            "passed": false,
+            "reason": "Range: bytes=0-99 → 0 (not 206)",
+            "rule": "range_206",
+            "scope": "api"
+          },
+          {
+            "passed": false,
+            "reason": "No rate-limit headers in response",
+            "rule": "US07_rate_limit",
+            "scope": "api"
+          }
+        ]
+      },
+      {
+        "endpoint": "GET /health",
+        "green": true,
+        "rules": [
+          {
+            "passed": false,
+            "reason": "Unreachable",
+            "rule": "LO01_observability",
+            "scope": "api"
+          }
+        ]
+      },
+      {
+        "endpoint": "POST /devis",
+        "green": true,
+        "rules": [
+          {
+            "passed": true,
+            "reason": "OpenAPI info.description mentions gzip compression",
+            "rule": "DE01_compression",
+            "scope": "endpoint"
+          },
+          {
+            "passed": false,
+            "reason": "No rate-limit headers in response",
+            "rule": "US07_rate_limit",
+            "scope": "api"
+          }
+        ]
+      }
+    ],
+    "grade": "D",
+    "green": null,
+    "green_definition": "Green: the season-1 total is at least endpoints.min_score, and every measured endpoint passes the per-endpoint season-1 rules that apply to it (DE11 pagination on collections, DE08 fields, DE02/DE03 ETag cache, DE01 compression). API-level rules (DE06, range 206, binary format, LO01, US07) count through the total; architecture rules AR01 to AR05 are not part of the definition.",
+    "min_score": null,
+    "mode": "spec-only",
+    "report": "endpoints/latest-report.json",
+    "score": {
+      "max": 123,
+      "total": 57
+    },
+    "spectral": "skipped",
+    "status": "ok"
+  },
+  "journeys": [
+    {
+      "arazzo": {
+        "file": "arazzo/getQuote.arazzo.yaml",
+        "links": 2,
+        "lint": "skipped",
+        "origin": "generated"
+      },
+      "assessability": {
+        "duplicate_call": {
+          "assessable": true,
+          "reason": null
+        },
+        "n_plus_one": {
+          "assessable": true,
+          "reason": null
+        },
+        "over_fetching": {
+          "assessable": true,
+          "reason": null
+        },
+        "parallelisable_sequential": {
+          "assessable": true,
+          "reason": "Inferred from recorder timing and value lineage only."
+        },
+        "polling": {
+          "assessable": true,
+          "reason": null
+        },
+        "sql_n_plus_one": {
+          "assessable": false,
+          "reason": "No database spans were observed: SQL N+1 is not assessable here. Creedengo GCI72 (Avoid SQL request in loop) checks it statically in code."
+        },
+        "uncached_exchange": {
+          "assessable": true,
+          "reason": "Client-side evidence is assessed; server-side evidence is not assessable on mocked dependencies (clients, documents, tarification), since Microcks answers from examples."
+        },
+        "uncompressed_exchange": {
+          "assessable": true,
+          "reason": "Client-side evidence is assessed; server-side evidence is not assessable on mocked dependencies (clients, documents, tarification), since Microcks answers from examples."
+        }
+      },
+      "budget": {
+        "baseline": null,
+        "regressions": [],
+        "rules": [
+          {
+            "actual": 12,
+            "advisory": false,
+            "limit": 10,
+            "reason": "calls 12 > 10",
+            "rule": "max_calls",
+            "status": "failed"
+          },
+          {
+            "actual": 208.045,
+            "advisory": false,
+            "limit": 100,
+            "reason": "wire_kb 208.045 > 100",
+            "rule": "max_wire_kb",
+            "status": "failed"
+          },
+          {
+            "actual": 238.066,
+            "advisory": false,
+            "limit": 1500,
+            "rule": "max_latency_ms",
+            "status": "passed"
+          },
+          {
+            "actual": [
+              "n_plus_one"
+            ],
+            "advisory": false,
+            "limit": [
+              "n_plus_one"
+            ],
+            "reason": "forbidden signal(s): n_plus_one",
+            "rule": "forbid",
+            "signals": [
+              "n_plus_one-1"
+            ],
+            "status": "failed"
+          }
+        ],
+        "status": "failed"
+      },
+      "completed_runs": 3,
+      "fields_used_definition": "A field is used when its value reaches a later request or the journey's response (lineage through keyed hashes). A field used only inside the orchestrator looks unused: over-fetching on such a field is a known false positive, reported with medium confidence.",
+      "footprint": {
+        "breakdown": {
+          "database_ms": 0,
+          "mock_wh": 0.0,
+          "mocked_calls": 7,
+          "network_wh": {
+            "high": 0.1685,
+            "low": 0.01227,
+            "value": 0.01227
+          },
+          "real_component_ms": 28.243,
+          "real_dependency_ms": 0,
+          "server_wh": {
+            "high": 0.0002942,
+            "low": 9.807e-05,
+            "value": 0.0001961
+          },
+          "target_exclusive_ms": 28.243,
+          "wire_bytes": 208045
+        },
+        "carbon_g": {
+          "high": 0.01326,
+          "low": 0.0004991,
+          "value": 0.0005141
+        },
+        "energy_wh": {
+          "high": 0.1688,
+          "low": 0.01237,
+          "value": 0.01247
+        },
+        "notes": []
+      },
+      "id": "getQuote",
+      "metrics": {
+        "db_calls": 0,
+        "decoded_bytes": 202534,
+        "exclusive_ms": 28.243,
+        "external_calls": 5,
+        "fan_out": 1.4,
+        "internal_calls": 7,
+        "latency_ms": 238.066,
+        "wire_bytes": 208045
+      },
+      "observation": {
+        "database_spans": false,
+        "traces": false
+      },
+      "origin": "generated",
+      "plans": {
+        "applied": [
+          {
+            "removed_calls": 1,
+            "signal": "duplicate_call-1",
+            "transform": "dedupe"
+          },
+          {
+            "operation": "POST /tarifs/batch",
+            "removed_calls": 2,
+            "signal": "n_plus_one-1",
+            "transform": "batch"
+          },
+          {
+            "calls": 1,
+            "fields": [
+              "dossierId",
+              "id",
+              "nom",
+              "prenom"
+            ],
+            "signal": "over_fetching-1",
+            "transform": "fields"
+          },
+          {
+            "calls": 1,
+            "fields": [
+              "bonusMalus",
+              "niveauRisque",
+              "statut",
+              "titulaire"
+            ],
+            "signal": "over_fetching-2",
+            "transform": "fields"
+          },
+          {
+            "calls": 1,
+            "signal": "uncompressed_exchange-1",
+            "transform": "compression"
+          },
+          {
+            "calls": 1,
+            "signal": "uncached_exchange-1",
+            "transform": "conditional_get"
+          },
+          {
+            "calls": 1,
+            "signal": "uncached_exchange-2",
+            "transform": "conditional_get"
+          },
+          {
+            "calls": 1,
+            "signal": "uncached_exchange-3",
+            "transform": "conditional_get"
+          }
+        ],
+        "baseline": "plans/getQuote.baseline-plan.arazzo.yaml",
+        "calls": {
+          "baseline": 7,
+          "optimised": 4
+        },
+        "optimised": "plans/getQuote.optimised-plan.arazzo.yaml"
+      },
+      "reason": null,
+      "runs": 3,
+      "signals": [
+        {
+          "anchors": [
+            {
+              "relation": "related",
+              "rule": "US05",
+              "source": "API-Green-Score/APIGreenScore (CC BY-NC-ND 4.0)",
+              "title": "Choose the correct API based on use case"
+            }
+          ],
+          "assessable": true,
+          "confidence": "high",
+          "evidence": {
+            "calls": 3,
+            "distinct_ids": 3,
+            "operation": "GET /tarifs/{produitId}",
+            "runs": 3,
+            "runs_observed": 3,
+            "sequential": true,
+            "service": "tarification",
+            "step": "createDevis",
+            "varying_parameters": [
+              "produitId"
+            ]
+          },
+          "extension": true,
+          "id": "n_plus_one-1",
+          "kind": "n_plus_one",
+          "recommendation": {
+            "action": "batch",
+            "adr_template": "templates/adr/0012-batch-calls-us05.md",
+            "parameters": {
+              "batch_operation": "POST /tarifs/batch",
+              "count": 3,
+              "ids": [
+                "P-AUTO",
+                "P-HABITATION",
+                "P-SANTE"
+              ],
+              "operation": "GET /tarifs/{produitId}",
+              "operation_id": "getTarif",
+              "parameter": "produitId",
+              "service": "tarification"
+            },
+            "priority": "medium",
+            "summary": "Replace the 3 calls to GET /tarifs/{produitId} on tarification with one batch call."
+          },
+          "savings": {
+            "bytes": 927.333,
+            "calls": 2,
+            "ms": 53.652
+          }
+        },
+        {
+          "anchors": [
+            {
+              "relation": "covered",
+              "rule": "DE02",
+              "source": "API-Green-Score/APIGreenScore (CC BY-NC-ND 4.0)",
+              "title": "Use Cache"
+            }
+          ],
+          "assessable": true,
+          "confidence": "high",
+          "evidence": {
+            "identical_responses": true,
+            "occurrences": 2,
+            "operation": "GET /clients/{clientId}",
+            "runs_observed": 3,
+            "service": "clients",
+            "steps": [
+              "createDevis"
+            ]
+          },
+          "extension": false,
+          "id": "duplicate_call-1",
+          "kind": "duplicate_call",
+          "recommendation": {
+            "action": "cache",
+            "adr_template": "templates/adr/0003-etag-caching-strategy.md",
+            "parameters": {
+              "occurrences": 2,
+              "operation": "GET /clients/{clientId}",
+              "scope": "journey",
+              "service": "clients"
+            },
+            "priority": "medium",
+            "summary": "Reuse the first response of GET /clients/{clientId} on clients instead of calling it 2 times."
+          },
+          "savings": {
+            "bytes": 892,
+            "calls": 1,
+            "ms": 31.688
+          }
+        },
+        {
+          "anchors": [
+            {
+              "relation": "covered",
+              "rule": "US04",
+              "source": "API-Green-Score/APIGreenScore (CC BY-NC-ND 4.0)",
+              "title": "Optimize queries to limit the information returned to - what is strictly necessary"
+            },
+            {
+              "relation": "covered",
+              "rule": "DE08",
+              "source": "API-Green-Score/APIGreenScore (CC BY-NC-ND 4.0)",
+              "title": "Implemented filtering mechanism to limit payload size"
+            }
+          ],
+          "assessable": true,
+          "confidence": "medium",
+          "evidence": {
+            "calls": 2,
+            "fields_total": 17,
+            "fields_used": [
+              "/dossierId",
+              "/id",
+              "/nom",
+              "/prenom"
+            ],
+            "fields_used_definition": "A field is used when its value reaches a later request or the journey's response (lineage through keyed hashes). A field used only inside the orchestrator looks unused: over-fetching on such a field is a known false positive, reported with medium confidence.",
+            "operation": "GET /clients/{clientId}",
+            "runs_observed": 3,
+            "service": "clients"
+          },
+          "extension": false,
+          "id": "over_fetching-1",
+          "kind": "over_fetching",
+          "recommendation": {
+            "action": "fields",
+            "adr_template": "templates/adr/0005-fields-filtering-de08.md",
+            "parameters": {
+              "fields": [
+                "dossierId",
+                "id",
+                "nom",
+                "prenom"
+              ],
+              "fields_total": 17,
+              "operation": "GET /clients/{clientId}",
+              "parameter": "fields",
+              "service": "clients"
+            },
+            "priority": "medium",
+            "summary": "Ask clients for the 4 used fields of GET /clients/{clientId} only (fields parameter)."
+          },
+          "savings": {
+            "bytes": 534.0,
+            "calls": 0,
+            "ms": 0
+          }
+        },
+        {
+          "anchors": [
+            {
+              "relation": "covered",
+              "rule": "US04",
+              "source": "API-Green-Score/APIGreenScore (CC BY-NC-ND 4.0)",
+              "title": "Optimize queries to limit the information returned to - what is strictly necessary"
+            },
+            {
+              "relation": "covered",
+              "rule": "DE08",
+              "source": "API-Green-Score/APIGreenScore (CC BY-NC-ND 4.0)",
+              "title": "Implemented filtering mechanism to limit payload size"
+            }
+          ],
+          "assessable": true,
+          "confidence": "medium",
+          "evidence": {
+            "calls": 1,
+            "fields_total": 17,
+            "fields_used": [
+              "/bonusMalus",
+              "/niveauRisque",
+              "/statut",
+              "/titulaire"
+            ],
+            "fields_used_definition": "A field is used when its value reaches a later request or the journey's response (lineage through keyed hashes). A field used only inside the orchestrator looks unused: over-fetching on such a field is a known false positive, reported with medium confidence.",
+            "operation": "GET /documents/{dossierId}",
+            "runs_observed": 3,
+            "service": "documents"
+          },
+          "extension": false,
+          "id": "over_fetching-2",
+          "kind": "over_fetching",
+          "recommendation": {
+            "action": "fields",
+            "adr_template": "templates/adr/0005-fields-filtering-de08.md",
+            "parameters": {
+              "fields": [
+                "bonusMalus",
+                "niveauRisque",
+                "statut",
+                "titulaire"
+              ],
+              "fields_total": 17,
+              "operation": "GET /documents/{dossierId}",
+              "parameter": "fields",
+              "service": "documents"
+            },
+            "priority": "high",
+            "summary": "Ask documents for the 4 used fields of GET /documents/{dossierId} only (fields parameter)."
+          },
+          "savings": {
+            "bytes": 193773.0,
+            "calls": 0,
+            "ms": 0
+          }
+        },
+        {
+          "anchors": [
+            {
+              "relation": "covered",
+              "rule": "DE03",
+              "source": "API-Green-Score/APIGreenScore (CC BY-NC-ND 4.0)",
+              "title": "Use the cache efficiently to avoid useless resources consumption"
+            }
+          ],
+          "assessable": true,
+          "confidence": "high",
+          "evidence": {
+            "cache_control": "max-age=300",
+            "etag": true,
+            "fetches": 6,
+            "if_none_match_sent": false,
+            "operation": "GET /clients/{clientId}",
+            "refetched_unchanged": 2,
+            "runs": 3,
+            "service": "clients",
+            "side": "client"
+          },
+          "extension": false,
+          "id": "uncached_exchange-1",
+          "kind": "uncached_exchange",
+          "recommendation": {
+            "action": "conditional_get",
+            "adr_template": "templates/adr/0003-etag-caching-strategy.md",
+            "parameters": {
+              "header": "If-None-Match",
+              "operation": "GET /clients/{clientId}",
+              "service": "clients",
+              "validator": "ETag"
+            },
+            "priority": "medium",
+            "summary": "Send If-None-Match with the stored ETag when GET /clients/{clientId} on clients is fetched again."
+          },
+          "savings": {
+            "bytes": 292.0,
+            "calls": 0,
+            "ms": 0
+          }
+        },
+        {
+          "anchors": [
+            {
+              "relation": "covered",
+              "rule": "DE03",
+              "source": "API-Green-Score/APIGreenScore (CC BY-NC-ND 4.0)",
+              "title": "Use the cache efficiently to avoid useless resources consumption"
+            }
+          ],
+          "assessable": true,
+          "confidence": "high",
+          "evidence": {
+            "cache_control": "max-age=300",
+            "etag": true,
+            "fetches": 3,
+            "if_none_match_sent": false,
+            "operation": "GET /clients/{clientId}/preferences",
+            "refetched_unchanged": 2,
+            "runs": 3,
+            "service": "clients",
+            "side": "client"
+          },
+          "extension": false,
+          "id": "uncached_exchange-2",
+          "kind": "uncached_exchange",
+          "recommendation": {
+            "action": "conditional_get",
+            "adr_template": "templates/adr/0003-etag-caching-strategy.md",
+            "parameters": {
+              "header": "If-None-Match",
+              "operation": "GET /clients/{clientId}/preferences",
+              "service": "clients",
+              "validator": "ETag"
+            },
+            "priority": "medium",
+            "summary": "Send If-None-Match with the stored ETag when GET /clients/{clientId}/preferences on clients is fetched again."
+          },
+          "savings": {
+            "bytes": 69.333,
+            "calls": 0,
+            "ms": 0
+          }
+        },
+        {
+          "anchors": [
+            {
+              "relation": "covered",
+              "rule": "DE03",
+              "source": "API-Green-Score/APIGreenScore (CC BY-NC-ND 4.0)",
+              "title": "Use the cache efficiently to avoid useless resources consumption"
+            }
+          ],
+          "assessable": true,
+          "confidence": "high",
+          "evidence": {
+            "cache_control": "max-age=120",
+            "etag": true,
+            "fetches": 3,
+            "if_none_match_sent": false,
+            "operation": "GET /documents/{dossierId}",
+            "refetched_unchanged": 2,
+            "runs": 3,
+            "service": "documents",
+            "side": "client"
+          },
+          "extension": false,
+          "id": "uncached_exchange-3",
+          "kind": "uncached_exchange",
+          "recommendation": {
+            "action": "conditional_get",
+            "adr_template": "templates/adr/0003-etag-caching-strategy.md",
+            "parameters": {
+              "header": "If-None-Match",
+              "operation": "GET /documents/{dossierId}",
+              "service": "documents",
+              "validator": "ETag"
+            },
+            "priority": "medium",
+            "summary": "Send If-None-Match with the stored ETag when GET /documents/{dossierId} on documents is fetched again."
+          },
+          "savings": {
+            "bytes": 133468.667,
+            "calls": 0,
+            "ms": 0
+          }
+        },
+        {
+          "anchors": [
+            {
+              "relation": "covered",
+              "rule": "DE03",
+              "source": "API-Green-Score/APIGreenScore (CC BY-NC-ND 4.0)",
+              "title": "Use the cache efficiently to avoid useless resources consumption"
+            }
+          ],
+          "assessable": true,
+          "confidence": "high",
+          "evidence": {
+            "cache_control": "max-age=3600",
+            "etag": true,
+            "fetches": 3,
+            "if_none_match_sent": false,
+            "operation": "GET /tarifs/{produitId}",
+            "refetched_unchanged": 2,
+            "runs": 3,
+            "service": "tarification",
+            "side": "client"
+          },
+          "extension": false,
+          "id": "uncached_exchange-4",
+          "kind": "uncached_exchange",
+          "recommendation": {
+            "action": "conditional_get",
+            "adr_template": "templates/adr/0003-etag-caching-strategy.md",
+            "parameters": {
+              "header": "If-None-Match",
+              "operation": "GET /tarifs/{produitId}",
+              "service": "tarification",
+              "validator": "ETag"
+            },
+            "priority": "medium",
+            "summary": "Send If-None-Match with the stored ETag when GET /tarifs/{produitId} on tarification is fetched again."
+          },
+          "savings": {
+            "bytes": 137.333,
+            "calls": 0,
+            "ms": 0
+          }
+        },
+        {
+          "anchors": [
+            {
+              "relation": "covered",
+              "rule": "DE03",
+              "source": "API-Green-Score/APIGreenScore (CC BY-NC-ND 4.0)",
+              "title": "Use the cache efficiently to avoid useless resources consumption"
+            }
+          ],
+          "assessable": true,
+          "confidence": "high",
+          "evidence": {
+            "cache_control": "max-age=3600",
+            "etag": true,
+            "fetches": 3,
+            "if_none_match_sent": false,
+            "operation": "GET /tarifs/{produitId}",
+            "refetched_unchanged": 2,
+            "runs": 3,
+            "service": "tarification",
+            "side": "client"
+          },
+          "extension": false,
+          "id": "uncached_exchange-5",
+          "kind": "uncached_exchange",
+          "recommendation": {
+            "action": "conditional_get",
+            "adr_template": "templates/adr/0003-etag-caching-strategy.md",
+            "parameters": {
+              "header": "If-None-Match",
+              "operation": "GET /tarifs/{produitId}",
+              "service": "tarification",
+              "validator": "ETag"
+            },
+            "priority": "medium",
+            "summary": "Send If-None-Match with the stored ETag when GET /tarifs/{produitId} on tarification is fetched again."
+          },
+          "savings": {
+            "bytes": 122.0,
+            "calls": 0,
+            "ms": 0
+          }
+        },
+        {
+          "anchors": [
+            {
+              "relation": "covered",
+              "rule": "DE03",
+              "source": "API-Green-Score/APIGreenScore (CC BY-NC-ND 4.0)",
+              "title": "Use the cache efficiently to avoid useless resources consumption"
+            }
+          ],
+          "assessable": true,
+          "confidence": "high",
+          "evidence": {
+            "cache_control": "max-age=3600",
+            "etag": true,
+            "fetches": 3,
+            "if_none_match_sent": false,
+            "operation": "GET /tarifs/{produitId}",
+            "refetched_unchanged": 2,
+            "runs": 3,
+            "service": "tarification",
+            "side": "client"
+          },
+          "extension": false,
+          "id": "uncached_exchange-6",
+          "kind": "uncached_exchange",
+          "recommendation": {
+            "action": "conditional_get",
+            "adr_template": "templates/adr/0003-etag-caching-strategy.md",
+            "parameters": {
+              "header": "If-None-Match",
+              "operation": "GET /tarifs/{produitId}",
+              "service": "tarification",
+              "validator": "ETag"
+            },
+            "priority": "medium",
+            "summary": "Send If-None-Match with the stored ETag when GET /tarifs/{produitId} on tarification is fetched again."
+          },
+          "savings": {
+            "bytes": 118.667,
+            "calls": 0,
+            "ms": 0
+          }
+        },
+        {
+          "anchors": [
+            {
+              "relation": "covered",
+              "rule": "AR01",
+              "source": "API-Green-Score/APIGreenScore (CC BY-NC-ND 4.0)",
+              "title": "Use Event Driven Architecture"
+            }
+          ],
+          "assessable": true,
+          "confidence": "high",
+          "evidence": {
+            "interval_ms": 200.7,
+            "operation": "GET /devis/{devisId}/statut",
+            "polls": 3,
+            "runs_observed": 3,
+            "side": "client",
+            "step": "getDevisStatut"
+          },
+          "extension": false,
+          "id": "polling-1",
+          "kind": "polling",
+          "recommendation": {
+            "action": "events",
+            "adr_template": "templates/adr/0007-events-over-polling-ar01.md",
+            "parameters": {
+              "interval_ms": 200.7,
+              "mechanism": "text/event-stream (SSE) or webhook",
+              "operation": "GET /devis/{devisId}/statut",
+              "polls": 3
+            },
+            "priority": "medium",
+            "summary": "Replace the 3 polls of GET /devis/{devisId}/statut with an event stream or a webhook."
+          },
+          "savings": {
+            "bytes": 973.333,
+            "calls": 2,
+            "ms": 6.193
+          }
+        },
+        {
+          "anchors": [
+            {
+              "relation": "listed",
+              "rule": "USXX",
+              "source": "API-Green-Score/APIGreenScore (CC BY-NC-ND 4.0)",
+              "title": "Compressed Payload"
+            }
+          ],
+          "assessable": true,
+          "confidence": "high",
+          "evidence": {
+            "calls": 1,
+            "estimate": "local gzip level 6",
+            "gzip_estimate_bytes": 37639,
+            "identity_bytes": 200203,
+            "operation": "GET /documents/{dossierId}",
+            "runs_observed": 3,
+            "service": "documents",
+            "side": "client"
+          },
+          "extension": false,
+          "id": "uncompressed_exchange-1",
+          "kind": "uncompressed_exchange",
+          "recommendation": {
+            "action": "compression",
+            "adr_template": "templates/adr/0004-gzip-compression-middleware.md",
+            "parameters": {
+              "estimated_ratio": 0.188,
+              "header": "Accept-Encoding: gzip",
+              "operation": "GET /documents/{dossierId}",
+              "service": "documents"
+            },
+            "priority": "high",
+            "summary": "Send Accept-Encoding: gzip on the calls to GET /documents/{dossierId} on documents."
+          },
+          "savings": {
+            "bytes": 162564,
+            "calls": 0,
+            "ms": 0
+          }
+        }
+      ],
+      "simulation": {
+        "after": {
+          "calls": 4,
+          "latency_ms": 132.744,
+          "wire_bytes": 2687
+        },
+        "applied": [
+          {
+            "removed_calls": 1,
+            "signal": "duplicate_call-1",
+            "transform": "dedupe"
+          },
+          {
+            "operation": "POST /tarifs/batch",
+            "removed_calls": 2,
+            "signal": "n_plus_one-1",
+            "transform": "batch"
+          },
+          {
+            "calls": 1,
+            "fields": [
+              "dossierId",
+              "id",
+              "nom",
+              "prenom"
+            ],
+            "signal": "over_fetching-1",
+            "transform": "fields"
+          },
+          {
+            "calls": 1,
+            "fields": [
+              "bonusMalus",
+              "niveauRisque",
+              "statut",
+              "titulaire"
+            ],
+            "signal": "over_fetching-2",
+            "transform": "fields"
+          },
+          {
+            "calls": 1,
+            "signal": "uncompressed_exchange-1",
+            "transform": "compression"
+          },
+          {
+            "calls": 1,
+            "signal": "uncached_exchange-1",
+            "transform": "conditional_get"
+          },
+          {
+            "calls": 1,
+            "signal": "uncached_exchange-2",
+            "transform": "conditional_get"
+          },
+          {
+            "calls": 1,
+            "signal": "uncached_exchange-3",
+            "transform": "conditional_get"
+          }
+        ],
+        "assumptions": [
+          "3 conditional request(s) counted as 304 Not Modified (headers only): Microcks mocks do not evaluate If-None-Match."
+        ],
+        "baseline_plan": "plans/getQuote.baseline-plan.arazzo.yaml",
+        "before": {
+          "calls": 7,
+          "latency_ms": 211.904,
+          "wire_bytes": 205014
+        },
+        "delta": {
+          "calls": -3,
+          "calls_pct": -42.9,
+          "carbon_g": {
+            "high": -0.0009379,
+            "low": -0.006611,
+            "value": -0.0004922
+          },
+          "energy_wh": {
+            "high": -0.01194,
+            "low": -0.1639,
+            "value": -0.01194
+          },
+          "latency_ms": -79.16,
+          "wire_bytes": -202327,
+          "wire_bytes_pct": -98.7
+        },
+        "label": "simulated on mocks",
+        "level": "dependency calls on Microcks",
+        "not_modelled": [
+          "orchestrator CPU",
+          "real database",
+          "network topology"
+        ],
+        "optimised_plan": "plans/getQuote.optimised-plan.arazzo.yaml",
+        "projected_budget": {
+          "label": "projected from simulation",
+          "rules": [
+            {
+              "actual": 9,
+              "advisory": false,
+              "limit": 10,
+              "rule": "max_calls",
+              "status": "passed"
+            },
+            {
+              "actual": 5.718,
+              "advisory": false,
+              "limit": 100,
+              "rule": "max_wire_kb",
+              "status": "passed"
+            },
+            {
+              "actual": 158.906,
+              "advisory": false,
+              "limit": 1500,
+              "rule": "max_latency_ms",
+              "status": "passed"
+            },
+            {
+              "actual": [],
+              "advisory": false,
+              "limit": [
+                "n_plus_one"
+              ],
+              "rule": "forbid",
+              "signals": [],
+              "status": "passed"
+            }
+          ],
+          "status": "would_pass"
+        },
+        "reason": null,
+        "resolved_signals": [
+          "duplicate_call-1",
+          "n_plus_one-1",
+          "over_fetching-1",
+          "over_fetching-2",
+          "uncached_exchange-1",
+          "uncached_exchange-2",
+          "uncached_exchange-3",
+          "uncompressed_exchange-1"
+        ],
+        "status": "ok",
+        "variant": "clients 1.0-optimised, documents 1.0-optimised, tarification 1.0-optimised"
+      },
+      "status": "completed",
+      "steps": [
+        {
+          "attempts": 1,
+          "exclusive_ms": 11.716,
+          "internal_calls": [
+            {
+              "correlation": "traceparent",
+              "decoded_bytes": 438,
+              "fields_total": 17,
+              "fields_used": [
+                "/dossierId",
+                "/id",
+                "/nom",
+                "/prenom"
+              ],
+              "kind": "http",
+              "latency_ms": 32.172,
+              "mode": "mock",
+              "observed_by": "recorder",
+              "operation": "GET /clients/{clientId}",
+              "operation_id": "getClient",
+              "service": "clients",
+              "status": 200,
+              "wire_bytes": 892
+            },
+            {
+              "correlation": "traceparent",
+              "decoded_bytes": 438,
+              "fields_total": 17,
+              "fields_used": [
+                "/dossierId",
+                "/id",
+                "/nom",
+                "/prenom"
+              ],
+              "kind": "http",
+              "latency_ms": 31.688,
+              "mode": "mock",
+              "observed_by": "recorder",
+              "operation": "GET /clients/{clientId}",
+              "operation_id": "getClient",
+              "service": "clients",
+              "status": 200,
+              "wire_bytes": 892
+            },
+            {
+              "correlation": "traceparent",
+              "decoded_bytes": 206,
+              "fields_total": 6,
+              "fields_used": [
+                "/devise",
+                "/libelle",
+                "/primeAnnuelle",
+                "/produitId"
+              ],
+              "kind": "http",
+              "latency_ms": 26.811,
+              "mode": "mock",
+              "observed_by": "recorder",
+              "operation": "GET /tarifs/{produitId}",
+              "operation_id": "getTarif",
+              "service": "tarification",
+              "status": 200,
+              "wire_bytes": 665
+            },
+            {
+              "correlation": "traceparent",
+              "decoded_bytes": 178,
+              "fields_total": 6,
+              "fields_used": [
+                "/devise",
+                "/libelle",
+                "/primeAnnuelle",
+                "/produitId"
+              ],
+              "kind": "http",
+              "latency_ms": 26.899,
+              "mode": "mock",
+              "observed_by": "recorder",
+              "operation": "GET /tarifs/{produitId}",
+              "operation_id": "getTarif",
+              "service": "tarification",
+              "status": 200,
+              "wire_bytes": 649
+            },
+            {
+              "correlation": "traceparent",
+              "decoded_bytes": 183,
+              "fields_total": 6,
+              "fields_used": [
+                "/devise",
+                "/libelle",
+                "/primeAnnuelle",
+                "/produitId"
+              ],
+              "kind": "http",
+              "latency_ms": 26.841,
+              "mode": "mock",
+              "observed_by": "recorder",
+              "operation": "GET /tarifs/{produitId}",
+              "operation_id": "getTarif",
+              "service": "tarification",
+              "status": 200,
+              "wire_bytes": 644
+            }
+          ],
+          "latency_ms": 156.127,
+          "operation": "POST /devis",
+          "span_id": "d9c31a401c48455f",
+          "status": 201,
+          "stepId": "createDevis",
+          "trace_id": "d76327593b0ed2a96510cf6db4866262",
+          "wire_bytes": 920
+        },
+        {
+          "attempts": 3,
+          "exclusive_ms": 4.103,
+          "internal_calls": [],
+          "latency_ms": 4.103,
+          "operation": "GET /devis/{devisId}/statut",
+          "span_id": "a709f158c238e58d",
+          "status": 200,
+          "stepId": "getDevisStatut",
+          "trace_id": "d76327593b0ed2a96510cf6db4866262",
+          "wire_bytes": 1460
+        },
+        {
+          "attempts": 1,
+          "exclusive_ms": 13.812,
+          "internal_calls": [
+            {
+              "correlation": "traceparent",
+              "decoded_bytes": 200203,
+              "fields_total": 17,
+              "fields_used": [
+                "/bonusMalus",
+                "/niveauRisque",
+                "/statut",
+                "/titulaire"
+              ],
+              "kind": "http",
+              "latency_ms": 43.196,
+              "mode": "mock",
+              "observed_by": "recorder",
+              "operation": "GET /documents/{dossierId}",
+              "operation_id": "getDossierDocuments",
+              "service": "documents",
+              "status": 200,
+              "wire_bytes": 200674
+            },
+            {
+              "correlation": "traceparent",
+              "decoded_bytes": 104,
+              "fields_total": 5,
+              "fields_used": [
+                "/canal",
+                "/langue"
+              ],
+              "kind": "http",
+              "latency_ms": 21.844,
+              "mode": "mock",
+              "observed_by": "recorder",
+              "operation": "GET /clients/{clientId}/preferences",
+              "operation_id": "getClientPreferences",
+              "service": "clients",
+              "status": 200,
+              "wire_bytes": 573
+            }
+          ],
+          "latency_ms": 78.852,
+          "operation": "GET /devis/{devisId}/synthese",
+          "span_id": "018c47319ae28088",
+          "status": 200,
+          "stepId": "getDevisSynthese",
+          "trace_id": "d76327593b0ed2a96510cf6db4866262",
+          "wire_bytes": 676
+        }
+      ],
+      "uncorrelated_calls": 0,
+      "warnings": []
+    }
+  ],
+  "methodology": {
+    "carbon_intensity_g_per_kwh": {
+      "high": 78.553,
+      "low": 40.337,
+      "source": "Ember, Yearly electricity data, France, emissions intensity of total generation (gCO2e per kWh): 2025 value; low and high are the lowest and highest yearly values from 2019 to 2025. CC BY 4.0.",
+      "unit": "gCO2e per kWh",
+      "url": "https://ember-energy.org/data/yearly-electricity-data/",
+      "value": 41.224,
+      "year": 2025
+    },
+    "embodied": "excluded; deviation from ISO/IEC 21031, which requires embodied emissions",
+    "excluded": [
+      "embodied emissions (hardware manufacturing)",
+      "client devices",
+      "work inside mocked dependencies (only mock_wh_per_call)",
+      "idle and baseline power of the infrastructure"
+    ],
+    "functional_unit": "completed journey",
+    "mock_wh_per_call": 0.0,
+    "network_kwh_per_gb": {
+      "high": 0.81,
+      "low": 0.059,
+      "source": "value and low: Sustainable Web Design model v4, networks, operational energy intensity 0.059 kWh/GB (https://sustainablewebdesign.org/estimating-digital-emissions/); high: Sustainable Web Design model v3 (legacy), whole-system intensity 0.81 kWh/GB (https://sustainablewebdesign.org/estimating-digital-emissions-version-3); read on 2026-12-18. Unit convention: decimal GB (the v3 figure is derived from TWh per EB with SI prefixes; the v4 page states no convention, so decimal GB is assumed: a GiB reading would raise figures by about 7 %).",
+      "unit": "kWh per decimal GB",
+      "value": 0.059
+    },
+    "server_power_w": {
+      "high": 37.5,
+      "low": 12.5,
+      "source": "value: season-1 analyzer assumption DEFAULT_SERVER_POWER_W = 25 W; low and high are an explicit assumption of plus or minus 50 %, since no published spread is attached to that value.",
+      "unit": "W per busy real component",
+      "value": 25.0
+    },
+    "statement": "SCI-inspired operational estimate per completed journey, not an SCI score. The completed-journey functional unit follows Green Software Foundation guidance that is still a draft, not endorsed. Physical metrics (calls, bytes, time) come first; energy and CO2e are derived from them with the coefficients below and carry low and high bounds. Network energy uses wire bytes in decimal GB; the season-1 123-point model divides by 1024^3 bytes (GiB), so its figures are about 6.9 % lower for the same coefficient. Bytes-based network energy is an acknowledged weak proxy. Server energy uses the exclusive time of measured real components only; mocked dependencies add energy only through mock_wh_per_call."
+  },
+  "microcks": {
+    "cross_check": "match",
+    "cross_check_details": {
+      "getQuote": {
+        "clients": {
+          "microcks": 9,
+          "observed": 9,
+          "status": "match"
+        },
+        "documents": {
+          "microcks": 3,
+          "observed": 3,
+          "status": "match"
+        },
+        "tarification": {
+          "microcks": 9,
+          "observed": 9,
+          "status": "match"
+        }
+      }
+    },
+    "flush_delay_s": 0.0,
+    "imported": [
+      {
+        "artifact": "clients.openapi.yaml",
+        "dependency": "clients",
+        "main": true,
+        "reused": false,
+        "service": "clients-api",
+        "version": "1.0"
+      },
+      {
+        "artifact": "tarification.openapi.yaml",
+        "dependency": "tarification",
+        "main": true,
+        "reused": false,
+        "service": "tarification-api",
+        "version": "1.0"
+      },
+      {
+        "artifact": "documents.openapi.yaml",
+        "dependency": "documents",
+        "main": true,
+        "reused": false,
+        "service": "documents-api",
+        "version": "1.0"
+      }
+    ],
+    "instance": "run-scoped",
+    "invocations_delta": {},
+    "mocks": [
+      {
+        "dependency": "clients",
+        "ok": true,
+        "probe": "/clients/C-1001"
+      },
+      {
+        "dependency": "tarification",
+        "ok": true,
+        "probe": "/tarifs/P-AUTO"
+      },
+      {
+        "dependency": "documents",
+        "ok": true,
+        "probe": "/documents/DOS-4242"
+      }
+    ],
+    "version": "1.16.0-native"
+  },
+  "run": {
+    "fallback": false,
+    "id": "20261218-090000-demo",
+    "observers": {
+      "microcks": "ok",
+      "recorder": "ok",
+      "runner": "ok",
+      "traces": "skipped"
+    },
+    "partial": false,
+    "profile": "demo",
+    "timestamp": "2026-12-18T09:00:00.000Z"
+  },
+  "schema": "greenapi.journeys/v1",
+  "tool": {
+    "name": "greenapi",
+    "version": "0.1.0"
+  },
+  "verdict": {
+    "exit_code": 3,
+    "notices": [
+      "No baseline report (missing): regression rules pass with a notice."
+    ],
+    "reasons": [
+      "ADR 11 (0011-journey-budget.md) failed (journey check).",
+      "ADR 12 (0012-batch-calls-us05.md) failed (journey check).",
+      "Journey getQuote: max_calls failed (calls 12 > 10).",
+      "Journey getQuote: max_wire_kb failed (wire_kb 208.045 > 100).",
+      "Journey getQuote: forbid failed (forbidden signal(s): n_plus_one)."
+    ],
+    "status": "failed"
+  }
+}

@@ -102,6 +102,27 @@ class ContainerRuntime:
     def pull(self, reference: str) -> None:
         self.call("pull", reference, timeout=1800)
 
+    def image_id(self, reference: str) -> str | None:
+        result = self.call("image", "inspect", "--format", "{{.Id}}", reference, check=False, timeout=60)
+        value = (result.stdout or "").strip().splitlines()
+        return value[0].strip() if result.returncode == 0 and value else None
+
+    def save(self, reference: str, path: Path) -> None:
+        self.call("save", "-o", str(path), reference, timeout=1800)
+
+    def load(self, path: Path) -> list[str]:
+        """Names or IDs reported by ``load`` ("Loaded image: x", "Loaded image ID: sha256:...")."""
+
+        result = self.call("load", "-i", str(path), timeout=1800)
+        loaded = []
+        for line in (result.stdout or "").splitlines():
+            if ":" in line and line.lower().startswith("loaded image"):
+                loaded.extend(part.strip() for part in line.split(":", 1)[1].split(","))
+        return [item for item in loaded if item]
+
+    def tag(self, source: str, target: str) -> None:
+        self.call("tag", source, target, timeout=60)
+
     def labelled(self) -> list[dict[str, str]]:
         result = self.call(
             "ps", "-a", "--filter", f"label={RUN_LABEL}",
@@ -317,11 +338,11 @@ class ArtefactCache:
         root: Path | None = None,
         versions: Mapping[str, Any] | None = None,
         *,
-        opener: Callable[..., Any] = urllib.request.urlopen,
+        opener: Callable[..., Any] | None = None,
     ) -> None:
         self.root = Path(root) if root else user_cache_dir()
         self.versions = dict(versions or load_versions())
-        self._opener = opener
+        self._opener = opener or urllib.request.urlopen
 
     @property
     def agent_path(self) -> Path:
@@ -360,10 +381,39 @@ class ArtefactCache:
         partial.replace(target)
         return target
 
+    @property
+    def state_path(self) -> Path:
+        return self.root / "bundle.json"
+
+    def state(self) -> dict[str, Any]:
+        try:
+            return json.loads(self.state_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {"schema": "greenapi.cache-state/v1", "images": {}}
+
+    def save_state(self, state: Mapping[str, Any]) -> None:
+        self.root.mkdir(parents=True, exist_ok=True)
+        partial = self.state_path.with_suffix(".part")
+        partial.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        partial.replace(self.state_path)
+
+    def verified_alias(self, runtime: ContainerRuntime, service: str) -> str | None:
+        """The local alias of an image restored from a bundle, if its ID still matches."""
+
+        pin = self.versions["images"][service]
+        entry = (self.state().get("images") or {}).get(service) or {}
+        alias = entry.get("alias")
+        if not alias or entry.get("digest") != pin["digest"] or not entry.get("image_id"):
+            return None
+        return alias if runtime.image_id(alias) == entry["image_id"] else None
+
     def ensure_image(self, runtime: ContainerRuntime, service: str, *, pull: bool = True) -> str:
         reference = image_reference(self.versions["images"][service])
         if runtime.image_present(reference):
             return reference
+        alias = self.verified_alias(runtime, service)
+        if alias:
+            return alias
         if not pull:
             raise EnvironmentProblem(
                 f"Image {reference} is not available locally.",

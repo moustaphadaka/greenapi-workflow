@@ -1,4 +1,4 @@
-"""Built-in stages, traffic sources and signal detectors (registered before plugins)."""
+"""Built-in stages, traffic sources, signal detectors and renderers (registered before plugins)."""
 
 from __future__ import annotations
 
@@ -21,10 +21,12 @@ BUILT_IN_STAGES = (
 
 def register_built_ins(registry: Any) -> Any:
     from greenapi.analysis.signals import register_detectors
+    from greenapi.render import register_renderers
     from greenapi.sources import register_sources
 
     for stage in BUILT_IN_STAGES:
         registry.register("stage", stage.name, stage)
     register_sources(registry)
     register_detectors(registry)
+    register_renderers(registry)
     return registry

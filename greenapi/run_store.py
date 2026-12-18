@@ -267,6 +267,22 @@ class RunDirectory:
         _validate_artifact(report, "journeys-report.schema.json")
         _write_json(self.report_path, report)
         _write_json(self.manifest_path, manifest)
+        _record_in_index(
+            self.reports_root,
+            self.run_id,
+            {
+                "status": report["verdict"]["status"],
+                "exit_code": exit_code,
+                "fallback": fallback,
+                "partial": report["run"]["partial"],
+                "duration_s": duration,
+                "journeys": [
+                    {"id": j.get("id"), "status": j.get("status"), "budget": (j.get("budget") or {}).get("status")}
+                    for j in report.get("journeys") or []
+                    if isinstance(j, Mapping)
+                ],
+            },
+        )
 
         if exit_code == 0 and not self.keep_recordings:
             self._remove_raw_artifacts()
@@ -299,6 +315,26 @@ class RunDirectory:
                 artifact_path.unlink()
             elif artifact_path.is_dir():
                 shutil.rmtree(artifact_path)
+
+
+def _record_in_index(reports_root: Path, run_id: str, values: Mapping[str, Any]) -> None:
+    """Add the verdict to the run's entry in ``index.json`` (best effort: history only)."""
+
+    index_path = Path(reports_root) / "index.json"
+    try:
+        index = _read_json(index_path)
+    except RunStoreError:
+        return
+    for item in index.get("runs") or []:
+        if isinstance(item, dict) and item.get("id") == run_id:
+            item.update(values)
+            break
+    else:
+        return
+    try:
+        _write_json(index_path, index)
+    except OSError:
+        return
 
 
 def create_run_directory(

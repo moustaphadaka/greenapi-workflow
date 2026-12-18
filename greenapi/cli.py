@@ -131,20 +131,27 @@ def _parser() -> argparse.ArgumentParser:
     clean.add_argument("--all-runs", action="store_true", help="also delete the run folders themselves")
     prefetch = commands.add_parser("prefetch", help="cache offline dependencies")
     transfer = prefetch.add_mutually_exclusive_group()
-    transfer.add_argument("--export", type=Path)
-    transfer.add_argument("--import", dest="import_file", type=Path)
+    transfer.add_argument("--export", type=Path, metavar="FILE", help="write the offline bundle to FILE")
+    transfer.add_argument("--import", dest="import_file", type=Path, metavar="FILE", help="restore an offline bundle")
+    prefetch.add_argument("--include", type=Path, action="append", default=[], metavar="PATH",
+                          help="with --export: also bundle this file or folder (repeatable)")
+    prefetch.add_argument("--skip-images", action="store_true", help="leave the container images out")
+    prefetch.add_argument("--skip-wheels", action="store_true", help="do not download wheels")
 
     demo = commands.add_parser("demo", help="run a guided demo")
     demo.add_argument("--cut", choices=("conf", "tia", "lab"))
     demo.add_argument("--from", dest="from_stage")
     demo.add_argument("--fallback", action="store_true")
-    report = commands.add_parser("report", help="render a run report")
-    report.add_argument("run_dir", nargs="?", type=Path)
-    compare = commands.add_parser("compare", help="compare two runs")
-    compare.add_argument("run_a", type=Path)
-    compare.add_argument("run_b", type=Path)
+    report = commands.add_parser("report", help="render the dashboard and summary of a run again")
+    report.add_argument("run_folder", nargs="?", type=Path, metavar="RUN_DIR", help="run folder (default: the latest run)")
+    report.add_argument("--open", action="store_true", help="open the dashboard in a browser")
+    compare = commands.add_parser("compare", help="compare two runs (A is the baseline)")
+    compare.add_argument("run_a", help="run folder, journeys-report.json or run id")
+    compare.add_argument("run_b", help="run folder, journeys-report.json or run id")
     serve = commands.add_parser("serve", help="serve run history locally")
     serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument("--bind", help="address to bind (default: safety.bind, 127.0.0.1)")
+    serve.add_argument("--root", type=Path, help="reports folder (default: report.dir)")
     lab = commands.add_parser("lab", help="check the hands-on lab")
     lab_commands = lab.add_subparsers(dest="lab_command", required=True)
     lab_check = lab_commands.add_parser("check")
@@ -242,6 +249,188 @@ def _clean(args: argparse.Namespace, config: LoadedConfig) -> int:
     return 0
 
 
+def _reports_root(args: argparse.Namespace, config: LoadedConfig | None) -> Path:
+    if getattr(args, "root", None):
+        return Path(args.root).expanduser().resolve()
+    if args.run_dir:
+        return Path(args.run_dir).expanduser().resolve()
+    if config is not None:
+        return Path(config.values["report"]["dir"]).expanduser().resolve()
+    return (Path("reports") / "greenapi").resolve()
+
+
+def _optional_config(args: argparse.Namespace) -> LoadedConfig | None:
+    """The configuration when one is available; report, compare and serve also work without it."""
+
+    path = _config_path(args)
+    if not path.exists():
+        return None
+    return _read_config(args)
+
+
+def _report(args: argparse.Namespace) -> int:
+    from greenapi.errors import GreenapiError
+    from greenapi.render import render_run
+    from greenapi.run_store import latest_run
+
+    config = _optional_config(args)
+    run_dir = args.run_folder
+    if run_dir is None:
+        run_dir = latest_run(_reports_root(args, config))
+        if run_dir is None:
+            print("No run found: pass a run folder or start greenapi run.", file=sys.stderr)
+            return EXIT_INVALID_INPUT
+    registry = None
+    if config is not None:
+        try:
+            registry = _plugin_registry(config)
+        except (ImportError, PluginError) as error:
+            print(f"Plugins not loaded ({error}); rendering with the built-in renderers.", file=sys.stderr)
+    try:
+        dashboard = render_run(run_dir, lang=args.lang, registry=registry, err=sys.stderr)
+    except GreenapiError as error:
+        print(error.describe(), file=sys.stderr)
+        return error.exit_code
+    summary = Path(run_dir) / "summary.md"
+    if args.json:
+        print(json.dumps({"dashboard": str(dashboard) if dashboard else None, "summary": str(summary)}, indent=2))
+    else:
+        print(f"Dashboard: {dashboard}")
+        print(f"Summary: {summary}")
+    if args.open and dashboard is not None and not args.no_open:
+        import webbrowser
+
+        webbrowser.open(dashboard.resolve().as_uri())
+    return 0
+
+
+def _load_report_argument(value: str, root: Path) -> dict:
+    from greenapi.errors import InputError
+
+    candidate = Path(value).expanduser()
+    if candidate.is_dir():
+        candidate = candidate / "journeys-report.json"
+    elif not candidate.exists() and (root / "runs" / value).is_dir():
+        candidate = root / "runs" / value / "journeys-report.json"
+    try:
+        return json.loads(candidate.read_text(encoding="utf-8"))
+    except FileNotFoundError as error:
+        raise InputError(f"No journeys report for {value!r}.", fix="Pass a run folder, a journeys-report.json or a run id under report.dir/runs.") from error
+    except (OSError, ValueError) as error:
+        raise InputError(f"{candidate} cannot be read: {error}") from error
+
+
+def _compare(args: argparse.Namespace) -> int:
+    from greenapi.analysis.compare import compare_reports, render_comparison
+    from greenapi.errors import GreenapiError
+
+    root = _reports_root(args, _optional_config(args))
+    try:
+        report_a = _load_report_argument(args.run_a, root)
+        report_b = _load_report_argument(args.run_b, root)
+    except GreenapiError as error:
+        print(error.describe(), file=sys.stderr)
+        return error.exit_code
+    comparison = compare_reports(report_a, report_b)
+    print(json.dumps(comparison, indent=2, ensure_ascii=False) if args.json else render_comparison(comparison))
+    return 0
+
+
+def _serve(args: argparse.Namespace) -> int:
+    from greenapi.serve import HistoryServer, warning_for
+
+    config = _optional_config(args)
+    bind = args.bind or (config.values["safety"].get("bind") if config is not None else None) or "127.0.0.1"
+    lang = args.lang or (config.values["report"].get("lang") if config is not None else None) or "fr"
+    root = _reports_root(args, config)
+    warning = warning_for(bind)
+    if warning:
+        print(warning, file=sys.stderr)
+    server = HistoryServer(root, bind=bind, port=args.port, lang=lang, verbose=args.verbose)
+    try:
+        server._server = server._make()  # bind now, so the printed URL has the real port
+    except OSError as error:
+        print(f"Cannot serve on {bind}:{args.port}: {error}", file=sys.stderr)
+        return 6
+    print(f"Serving {root} on {server.url} (Ctrl+C to stop)")
+    try:
+        server._server.serve_forever()
+    except KeyboardInterrupt:
+        print("Stopped.")
+    finally:
+        server._server.server_close()
+    return 0
+
+
+def _source_root() -> Path | None:
+    from greenapi.season1 import Season1NotFoundError, season1_root
+
+    try:
+        return season1_root()
+    except Season1NotFoundError:
+        return None
+
+
+def _fallback_folder() -> Path | None:
+    root = _source_root()
+    folder = root / "samples" / "journey-demo" / "fallback" if root is not None else None
+    return folder if folder is not None and folder.is_dir() and any(folder.iterdir()) else None
+
+
+def _prefetch(args: argparse.Namespace) -> int:
+    from greenapi.errors import GreenapiError
+    from greenapi.observers.containers import ArtefactCache, detect_runtime
+    from greenapi.prefetch import bundle_services, export_bundle, import_bundle, prefetch
+
+    config = _optional_config(args)
+    preference = config.values["services"].get("runtime", "auto") if config is not None else "auto"
+    cache = ArtefactCache()
+    services = [] if args.skip_images else None
+    runtime = None if args.skip_images else detect_runtime(preference)
+    try:
+        if args.import_file:
+            outcome = import_bundle(cache, runtime, args.import_file)
+            restored = outcome["restored"]
+            for service, alias in restored["images"].items():
+                print(f"Image {service}: restored as {alias} (image ID checked)")
+            if restored["agent"]:
+                print(f"Java agent: {restored['agent']} (checksum checked)")
+            if restored["wheels"]:
+                print(f"Wheels: {len(restored['wheels'])} restored")
+            for name in restored["files"]:
+                print(f"Files: {name} restored under {cache.root / 'files'}")
+            print(f"Bundle imported into {cache.root}")
+            return 0
+        if args.export:
+            include = list(args.include)
+            fallback = _fallback_folder()
+            if fallback is not None and fallback not in include:
+                include.append(fallback)
+            manifest = export_bundle(cache, runtime, args.export, services=services, include=include)
+            for entry in manifest["entries"]:
+                print(f"{entry['file']}  {entry['size']} bytes  sha256 {entry['sha256']}")
+            print(f"Offline bundle written: {args.export}")
+            return 0
+        root = _source_root()
+        source = root if root is not None and (root / "pyproject.toml").is_file() else None
+        result = prefetch(cache, runtime, services=services, wheels=not args.skip_wheels, wheel_source=source)
+    except GreenapiError as error:
+        print(error.describe(), file=sys.stderr)
+        return error.exit_code
+    for service, reference in result.images.items():
+        print(f"Image {service}: {reference}")
+    if args.skip_images:
+        print(f"Images skipped ({', '.join(bundle_services(cache.versions))})")
+    if result.agent:
+        print(f"Java agent: {result.agent} (checksum checked)")
+    for wheel in result.wheels:
+        print(f"Wheel: {wheel.name}")
+    for problem in result.problems:
+        print(f"Warning: {problem}", file=sys.stderr)
+    print(f"Cache ready: {cache.root}")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.command is None:
@@ -277,6 +466,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         if config is None:
             return EXIT_INVALID_INPUT
         return _run_stages(args, config, [args.command])
+    if args.command == "report":
+        return _report(args)
+    if args.command == "compare":
+        return _compare(args)
+    if args.command == "serve":
+        return _serve(args)
+    if args.command == "prefetch":
+        return _prefetch(args)
     if args.command in ("doctor", "clean"):
         config = _read_config(args)
         if config is None:

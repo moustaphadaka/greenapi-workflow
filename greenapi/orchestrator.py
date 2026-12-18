@@ -229,7 +229,7 @@ def execute(
         run.finalize(6, reasons=[f"Invalid journeys report: {error}"])
         exit_code = 6
 
-    dashboard = _render(run, values, err)
+    dashboard = _render(run, values, err, registry)
     verdict = "passed" if exit_code == 0 else "failed"
     for notice in notices[:8]:
         _say(err, f"  note: {notice}")
@@ -272,13 +272,11 @@ def execute(
     return exit_code
 
 
-def _render(run: RunDirectory, values: dict[str, Any], err: TextIO) -> Path | None:
+def _render(run: RunDirectory, values: dict[str, Any], err: TextIO, registry: Registry | None = None) -> Path | None:
+    from greenapi.render import render_run
+
     try:
-        from greenapi.dashboard import render_run
-    except ImportError:
-        return None
-    try:
-        return render_run(run.path, lang=str(values["report"].get("lang") or "fr"))
+        return render_run(run.path, lang=str(values["report"].get("lang") or "fr"), registry=registry, err=err)
     except Exception as error:  # noqa: BLE001 - a rendering problem must not hide the verdict
         _say(err, f"The dashboard could not be rendered: {error}")
         return None
