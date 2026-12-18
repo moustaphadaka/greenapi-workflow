@@ -1,0 +1,472 @@
+# Devoxx France 2027 promise register (P12-T03, FR-029, PRM-28).
+#
+# One entry per promise of the CFP (devoxx-france-2027.md, its English
+# adaptation and the three diagrams), looked up in docs/cfp/, docs/cfp/diagrams/
+# and then the repository root. Formats: C Conférence, T Tools-in-Action,
+# L Hands-on Lab, N common notes and wording rules, G diagrams, S pre-submission
+# checklist. Checked by scripts/check-devoxx-promises.py:
+#   default mode   each quote still appears in the CFP text or a diagram (exit 2
+#                  on drift) and each artefact exists;
+#   --release      also runs each verification; any promise neither `verified`
+#                  nor an approved `not-applicable` fails (exit 1).
+#
+# status: planned | spike-confirmed | implemented | verified | not-applicable
+#   implemented  built and covered by offline tests (fakes for Microcks and the
+#                containers); `verified` is set only once the verification
+#                passes in release conditions (real services, release machine).
+#   not-applicable needs a reason (lab-not-accepted, microcks-2-not-released,
+#                spike-failed, cut-line) and the user's approval (who, when).
+# Spike-gated (status decided by P01-T02): PRM-08 (server-side part), PRM-09,
+# PRM-23, PRM-30. Conditional: PRM-27 (Microcks 2.0).
+schema: greenapi.promises/v1
+sources:
+  - devoxx-france-2027.md
+  - devoxx-france-2027.en.md
+  - 01-endpoint-vs-parcours.svg
+  - 02-workflow-analyse.svg
+  - 03-architecture.svg
+promises:
+  - id: PRM-01
+    promise: The completed business journey is the unit of measure
+    quotes: ["Passer de l'endpoint au parcours comme unité de mesure"]
+    formats: [C, T, L, N]
+    requirements: [FR-012]
+    tasks: [P06-T01, P09-T01]
+    artefacts: [greenapi/analysis/assembly.py, greenapi/analysis/footprint.py]
+    verification:
+      - test: tests/greenapi/test_analysis.py::AssemblyTest::test_traceparent_correlation_and_metrics
+      - test: tests/greenapi/test_analysis.py::FootprintTest::test_methodology_statement
+    status: implemented
+
+  - id: PRM-02
+    promise: "No code change in observed services: base URLs and a JVM agent flag"
+    quotes: ["Des URL de base redirigées et un flag JVM."]
+    formats: [C, T, G]
+    requirements: [NFR-001, FR-024]
+    tasks: [P04-T05, P10-T04, P11-T01]
+    artefacts: [greenapi/observers/target.py, greenapi/resources/otel-agent-env.yaml, greenapi/scaffold.py]
+    verification:
+      - test: tests/greenapi/test_target.py::EnvironmentTests::test_dependencies_point_to_egress_routes_and_agent_is_attached
+      - test: tests/greenapi/test_init.py::LayoutTests::test_spring_boot_maven_layout
+    status: implemented
+
+  - id: PRM-03
+    promise: A recording proxy captures external and internal calls, their size and the fields read, keeping only structure and hashed values (by default, and always in the demo)
+    quotes: ["Seules la structure des échanges et des empreintes (hash) des valeurs sont conservées."]
+    formats: [C, T, G]
+    requirements: [FR-005, NFR-006]
+    tasks: [P04-T02, P04-T06, P11-T03]
+    artefacts: [greenapi/observers/recorder.py, greenapi/safety.py]
+    verification:
+      - test: tests/greenapi/test_recorder.py::RecorderTests::test_masks_secrets_and_hashes_other_values
+      - test: tests/greenapi/test_orchestration.py::HarSourceTests::test_import_keeps_api_calls_and_never_the_captured_values
+      - test: tests/greenapi/test_analysis.py::AssemblyTest::test_report_holds_no_captured_value
+    status: implemented
+
+  - id: PRM-04
+    promise: OpenTelemetry Java agent, local Collector, OTLP JSON files, internal call tree, no tracing backend
+    quotes: ["agent Java OpenTelemetry → Collector → fichiers OTLP JSON"]
+    formats: [C, T, L, G]
+    requirements: [FR-004, FR-007]
+    tasks: [P04-T01, P04-T04]
+    artefacts: [greenapi/observers/traces.py, greenapi/resources/otel-collector.yaml]
+    verification:
+      - test: tests/greenapi/test_traces.py::TraceImportTests::test_stable_attribute_names
+      - test: tests/greenapi/test_analysis.py::AssemblyTest::test_spans_merge_with_recorder_entries_and_add_database_calls
+    status: implemented
+    note: The Collector and the agent run in containers; the offline tests use OTLP fixtures, the spike (P01) runs them for real.
+
+  - id: PRM-05
+    promise: Microcks replaces the dependencies
+    quotes: ["Microcks remplace les dépendances par des mocks"]
+    formats: [C, T, L]
+    requirements: [FR-008]
+    tasks: [P04-T03]
+    artefacts: [greenapi/observers/microcks.py]
+    verification:
+      - test: tests/greenapi/test_microcks.py::AdapterTests::test_import_resolves_mock_urls_that_answer_examples
+      - test: tests/greenapi/test_pipeline_e2e.py::DemoPipelineTests::test_full_pipeline_on_the_demo_journey
+    status: implemented
+
+  - id: PRM-06
+    promise: Arazzo workflows generated from recorded traffic, data dependencies as runtime expressions
+    quotes: ["workflow Arazzo généré à partir du trafic, les dépendances de données exprimées en expressions d'exécution"]
+    formats: [C, T, L]
+    requirements: [FR-010]
+    tasks: [P05-T02]
+    artefacts: [greenapi/arazzo/generate.py, samples/journey-demo/golden/getQuote.arazzo.yaml]
+    verification:
+      - test: tests/greenapi/test_arazzo_generate.py::GenerationTests::test_infers_links_inputs_and_repetitions
+      - test: tests/greenapi/test_pipeline_e2e.py::DemoPipelineTests::test_full_pipeline_on_the_demo_journey
+    status: implemented
+
+  - id: PRM-07
+    promise: Built-in Arazzo runner, one traceparent per step
+    quotes: ["Runner Arazzo intégré (un traceparent par étape)"]
+    formats: [C, L, G]
+    requirements: [FR-011]
+    tasks: [P05-T03]
+    artefacts: [greenapi/arazzo/runner.py]
+    verification:
+      - test: tests/greenapi/test_arazzo_runner.py::RunnerTests::test_runs_steps_with_outputs_and_trace_context
+    status: implemented
+
+  - id: PRM-08
+    promise: "Signals: N+1, duplicate calls, over-fetching, polling, parallelisable sequential calls, uncompressed or uncached exchanges"
+    quotes: ["signaux : N+1, appels en double, over-fetching, polling, appels séquentiels parallélisables, échanges non compressés ou non mis en cache"]
+    formats: [C, T, L]
+    requirements: [FR-013]
+    tasks: [P06-T02, P11-T01]
+    artefacts: [greenapi/analysis/signals.py]
+    verification:
+      - test: tests/greenapi/test_analysis.py::SignalTest::test_demo_shape_signals_and_negatives
+      - test: tests/greenapi/test_demo_java.py::SpringBootDemoTests::test_conf_cut_fails_then_passes_on_the_orchestrator
+    status: planned
+    note: Spike-gated (P01-T02) for its server-side part, ETag and compression evidence on Microcks responses; the detectors are implemented and tested offline.
+
+  - id: PRM-09
+    promise: SQL N+1 from traces only if the spike confirms database spans, otherwise Creedengo GCI72
+    quotes: ["Le N+1 SQL détecté dans les traces n'est promis que si le spike confirme la présence des spans de base de données."]
+    formats: [C, T, L, N]
+    requirements: [FR-013]
+    tasks: [P01-T01, P06-T02]
+    artefacts: [greenapi/analysis/signals.py, greenapi/analysis/anchors.py]
+    verification:
+      - test: tests/greenapi/test_analysis.py::SignalTest::test_sql_n_plus_one_not_assessable_without_database_spans
+      - test: tests/greenapi/test_analysis.py::AssemblyTest::test_spans_merge_with_recorder_entries_and_add_database_calls
+    status: planned
+    note: Spike-gated (P01-T02); the detector and the GCI72 fallback exist, the Java agent's JDBC spans are unverified.
+
+  - id: PRM-10
+    promise: Signals linked to official APIGreenScore rules when one exists, verbatim titles, extensions labelled
+    quotes: ["Un signal de flux est rattaché à une règle officielle APIGreenScore quand elle existe."]
+    formats: [C, T, L, N]
+    requirements: [NFR-005]
+    tasks: [P06-T02, P09-T01, P12-T02]
+    artefacts: [greenapi/analysis/anchors.py, docs/greenapi/methodologie.md, docs/international/greenapi/methodology.md]
+    verification:
+      - test: tests/greenapi/test_analysis.py::SignalTest::test_anchor_titles_are_verbatim
+      - test: tests/greenapi/test_analysis.py::SignalTest::test_every_kind_maps_to_its_template_or_a_stated_none
+    status: implemented
+
+  - id: PRM-11
+    promise: Calls, bytes and milliseconds first, then energy and CO₂e as a range with the method shown
+    quotes: ["On présente d'abord les métriques physiques : appels, octets, millisecondes."]
+    formats: [C, T, G]
+    requirements: [FR-014, NFR-004]
+    tasks: [P06-T03, P09-T01]
+    artefacts: [greenapi/analysis/footprint.py, greenapi/dashboard.py]
+    verification:
+      - test: tests/greenapi/test_analysis.py::FootprintTest::test_units_and_ranges
+      - test: tests/greenapi/test_dashboard.py::DashboardTests::test_views_come_in_the_promised_order
+    status: implemented
+
+  - id: PRM-12
+    promise: Optimised contract served by Microcks as a distinct version, optimised plan replayed, before and after deltas, before any code change
+    quotes: ["Contrat amélioré servi par Microcks comme une version distincte"]
+    formats: [C, T, L, G]
+    requirements: [FR-016]
+    tasks: [P07-T01, P07-T02, P07-T03]
+    artefacts: [greenapi/analysis/plans.py, greenapi/analysis/simulate.py]
+    verification:
+      - test: tests/greenapi/test_simulation.py::PlanTest::test_variant_contract_and_overlay
+      - test: tests/greenapi/test_simulation.py::SimulationTest::test_measure_models_conditional_and_compression
+    status: implemented
+
+  - id: PRM-13
+    promise: Simulation compared with reality after the fix
+    quotes: ["comparer la simulation à la réalité"]
+    formats: [L]
+    requirements: [FR-017]
+    tasks: [P07-T04, P09-T03]
+    artefacts: [greenapi/analysis/compare.py, greenapi/serve.py]
+    verification:
+      - test: tests/greenapi/test_simulation.py::CompareAndGateTest::test_simulation_gap
+      - test: tests/greenapi/test_serve.py::HistoryTests::test_comparison_page_and_json
+    status: implemented
+
+  - id: PRM-14
+    promise: A journey budget blocks regressions in CI; the pull request fails, then passes
+    quotes: ["un budget de parcours bloque les régressions en CI"]
+    formats: [C, T, L, G]
+    requirements: [FR-018, FR-027]
+    tasks: [P08-T01, P08-T03, P11-T04]
+    artefacts: [greenapi/analysis/gate.py, templates/ci/greenapi-journeys.yml]
+    verification:
+      - test: tests/greenapi/test_ci_template.py::TemplateCommandTests::test_template_commands_on_the_demo_fixtures
+      - test: tests/greenapi/test_demo.py::DemoPlayTests::test_conf_cut_fails_then_passes
+    status: implemented
+    note: The pull request pair on the public repository (P11-T04) waits for P03-T01.
+
+  - id: PRM-15
+    promise: The journey budget is documented by an ADR journey_budget
+    quotes: ["Budget de parcours, ADR journey_budget, pipeline qui échoue puis passe"]
+    formats: [C, L]
+    requirements: [FR-018]
+    tasks: [P08-T02]
+    artefacts: [templates/adr/0011-journey-budget.md, samples/journey-demo/adr]
+    verification:
+      - test: tests/greenapi/test_adr_journey_budget.py::JourneyBudgetCheckerTest::test_pass_fail_and_not_verified
+    status: implemented
+
+  - id: PRM-16
+    promise: One command, one journey, one verdict
+    quotes: ["Une commande, un parcours métier, un verdict."]
+    formats: [T, G]
+    requirements: [FR-001]
+    tasks: [P02-T02, P10-T01]
+    artefacts: [greenapi/cli.py, greenapi/orchestrator.py]
+    verification:
+      - test: tests/greenapi/test_cli.py::CliTests::test_cli_contract_and_default_run_command
+      - test: tests/greenapi/test_pipeline_e2e.py::DemoPipelineTests::test_full_pipeline_on_the_demo_journey
+    status: implemented
+
+  - id: PRM-17
+    promise: "A journey report and dashboard: calls, bytes, latency, signals, rules, call tree"
+    quotes: ["Lire un rapport de parcours : appels, octets, latence, signaux et règles associées."]
+    formats: [C, T, G]
+    requirements: [FR-019, FR-020]
+    tasks: [P02-T04, P09-T01]
+    artefacts: [greenapi/dashboard.py, greenapi/resources/journeys-report.schema.json]
+    verification:
+      - test: tests/greenapi/test_dashboard.py::DashboardTests::test_verdict_endpoints_and_journey_content
+      - test: tests/greenapi/test_contracts.py::ReportContractTests::test_journeys_report_fixture_matches_published_schema
+    status: implemented
+
+  - id: PRM-18
+    promise: Commands, CI workflow and a ready-to-clone repository; open-source tooling
+    quotes: ["Vous repartez avec les commandes, le workflow CI et un dépôt prêt à cloner."]
+    formats: [C, T]
+    requirements: [FR-027, FR-031]
+    tasks: [P03-T01, P03-T02, P08-T03, P12-T04]
+    artefacts: [templates/ci/greenapi-journeys.yml, publish/manifest.yaml, scripts/export-public.py, publish/github/workflows/greenapi-tests.yml, docs/international/greenapi/commands.md]
+    verification:
+      - test: tests/greenapi/test_export.py::ExportTests::test_dry_run_lists_exactly_the_allow_listed_files
+      - test: tests/greenapi/test_ci_template.py::PublicWorkflowTests::test_every_action_is_pinned_by_sha_matching_versions_lock
+      - test: tests/greenapi/test_docs.py::DocsTests::test_command_pages_cover_every_command_and_option
+    status: planned
+    note: The public repository, its licence and the release wait for AXA France's answer (P03-T01).
+
+  - id: PRM-19
+    promise: "Live end-to-end demo on an insurance quote journey: orchestrator, pricing, customers and documents mocked by Microcks, local database"
+    quotes: ["Démo en direct de bout en bout sur un parcours de devis d'assurance, avec un outillage open source."]
+    formats: [C, T, L, G]
+    requirements: [FR-025]
+    tasks: [P11-T01, P11-T02]
+    artefacts: [samples/journey-demo/orchestrator/pom.xml, samples/journey-demo/contracts, samples/journey-demo/greenapi.yaml]
+    verification:
+      - test: tests/greenapi/test_demo_java.py::SpringBootDemoTests::test_conf_cut_fails_then_passes_on_the_orchestrator
+    status: implemented
+    note: Verified offline against an in-process fake of Microcks; the live run with Microcks belongs to the rehearsals (P11-T05).
+
+  - id: PRM-20
+    promise: Timed demo with resume points and pre-generated fallback reports labelled on screen
+    quotes: ["Démo minutée avec des points de reprise et des rapports de secours générés à l'avance, signalés comme tels à l'écran."]
+    formats: [C, T]
+    requirements: [FR-026, FR-020]
+    tasks: [P11-T03, P09-T01]
+    artefacts: [greenapi/demo.py, samples/journey-demo/cue-sheets/conf.md, samples/journey-demo/cue-sheets/tia.md]
+    verification:
+      - test: tests/greenapi/test_demo.py::DemoPlayTests::test_tia_cut_pauses_is_interrupted_and_resumes_from_a_stage
+      - test: tests/greenapi/test_demo.py::DemoPlayTests::test_fallback_runs_are_made_installed_labelled_and_never_pruned
+    status: implemented
+    note: The fallback runs themselves are produced with the real Microcks before the event (greenapi demo --make-fallback).
+
+  - id: PRM-21
+    promise: Each Lab step has a checkpoint and a solution branch
+    quotes: ["Chaque étape a son point de contrôle et sa branche de solution"]
+    formats: [L]
+    requirements: [FR-030]
+    tasks: [P13-T01, P13-T03]
+    artefacts: [greenapi/lab.py]
+    verification:
+      - test: tests/greenapi/test_lab.py::CheckpointTests::test_step_1_first_journey_report
+      - command: python -m greenapi --profile lab doctor --lab
+        exit: 0
+    status: planned
+    note: Checkpoints implemented (greenapi lab check 0-6); the lab/step-N solution branches come with P13-T03 once the Lab is accepted.
+
+  - id: PRM-22
+    promise: Environment check script for the Lab
+    quotes: ["Script de vérification au vert"]
+    formats: [L]
+    requirements: [FR-022]
+    tasks: [P10-T02, P13-T01]
+    artefacts: [greenapi/doctor.py, greenapi/lab.py]
+    verification:
+      - test: tests/greenapi/test_lab.py::CheckpointTests::test_step_0_is_the_lab_doctor
+      - test: tests/greenapi/test_doctor.py::DoctorTests::test_container_runtime_per_platform
+    status: implemented
+
+  - id: PRM-23
+    promise: Lab offline after prefetch; Docker or Podman; 8 GB target; Python 3.10+; JDK and Maven or a containerised build
+    quotes: ["Images et dépendances téléchargées à l'avance avec le script fourni. Le lab fonctionne ensuite hors ligne."]
+    formats: [L]
+    requirements: [FR-023, NFR-011, NFR-012]
+    tasks: [P01-T01, P10-T03, P12-T01, P13-T01]
+    artefacts: [greenapi/prefetch.py, samples/journey-demo/orchestrator/Dockerfile]
+    verification:
+      - test: tests/greenapi/test_prefetch.py::BundleTests::test_export_import_round_trip_on_a_machine_without_network
+    status: planned
+    note: Spike-gated (memory and platforms, P01-T02); the offline Windows and macOS runs happen on the speakers' laptops.
+
+  - id: PRM-24
+    promise: Participants implement batch call, field filtering, cache and event instead of polling; the polling signal disappears
+    quotes: ["appel groupé, filtrage des champs, cache, événement à la place du polling"]
+    formats: [L]
+    requirements: [FR-025, FR-011]
+    tasks: [P05-T03, P11-T02, P13-T03]
+    artefacts: [samples/journey-demo/orchestrator/src/main/java/dev/greenapi/demo/quote/Variant.java, samples/journey-demo/play_journey.py]
+    verification:
+      - test: tests/greenapi/test_demo.py::DemoPlayTests::test_lab_cut_pauses_at_each_checkpoint
+    status: implemented
+    note: The fixed variants exist; the participants' exercises and solution branches come with P13-T03.
+
+  - id: PRM-25
+    promise: A pipeline reusable on one's own APIs, plugged into an existing service without touching its code
+    quotes:
+      - "Brancher l'analyse de parcours sur un service existant sans toucher à son code."
+      - "Vous repartez avec un pipeline réutilisable sur vos propres API."
+    formats: [T, L]
+    requirements: [FR-002, FR-024]
+    tasks: [P02-T03, P10-T04, P13-T04]
+    artefacts: [greenapi/scaffold.py, greenapi/resources/greenapi.schema.json]
+    verification:
+      - test: tests/greenapi/test_init.py::LayoutTests::test_generated_file_validates_and_runs_doctor_checks
+    status: implemented
+
+  - id: PRM-26
+    promise: Lab in 3 h with a 2 h variant
+    quotes: ["une variante de 2 h est prête si le comité préfère un créneau plus court"]
+    formats: [L]
+    requirements: [FR-030]
+    tasks: [P13-T02, P13-T04]
+    artefacts: [samples/journey-demo/cue-sheets/lab.md]
+    verification:
+      - test: tests/greenapi/test_demo.py::CutDataTests::test_lab_variants
+    status: planned
+    note: Timings encoded in greenapi demo --cut lab; the participant guide, runbooks and dry run wait for the Lab's acceptance (P13-T02, P13-T04).
+
+  - id: PRM-27
+    promise: Microcks 2.0 session shown if released before the event, otherwise everything on Microcks 1.16
+    quotes: ["sinon, la démo repose entièrement sur Microcks 1.16"]
+    formats: [C]
+    requirements: [FR-032, NFR-014]
+    tasks: [P01-T02, P14-T01, P14-T02]
+    artefacts: [greenapi/resources/versions.lock.json]
+    verification:
+      - test: tests/greenapi/test_pipeline_e2e.py::DemoPipelineTests::test_full_pipeline_on_the_demo_journey
+    status: planned
+    note: Conditional; becomes not-applicable (microcks-2-not-released, with the user's approval) if 2.0 is not out before the event.
+
+  - id: PRM-28
+    promise: Every promise tracked in a coverage matrix checked by script before the event
+    quotes: ["Chaque promesse de ces résumés sera suivie dans une matrice de couverture contrôlée par script avant l'événement."]
+    formats: [N]
+    requirements: [FR-029]
+    tasks: [P12-T03]
+    artefacts: [docs/devoxx/promises.yaml, scripts/check-devoxx-promises.py]
+    verification:
+      - command: python scripts/check-devoxx-promises.py
+        exit: 0
+      - test: tests/greenapi/test_promises.py::CheckerTests::test_drift_is_exit_2
+    status: implemented
+
+  - id: PRM-29
+    promise: Demo of the journey extension ready by mid-March 2027
+    quotes: ["sa démo est prévue pour mi-mars 2027"]
+    formats: [N]
+    requirements: [Phase Checklist milestone]
+    tasks: [P11-T05, P12-T04]
+    artefacts: [greenapi/demo.py]
+    verification:
+      - command: python -m greenapi --non-interactive demo --cut conf
+        exit: 0
+    status: planned
+    note: Needs the rehearsals (P11-T05) and v1.0.0-rc1 (P12-T04) on a machine with a container runtime.
+
+  - id: PRM-30
+    promise: Microcks call counters cross-check the observed calls
+    quotes: ["compteurs d'appels"]
+    formats: [G, S]
+    requirements: [FR-008, FR-012]
+    tasks: [P01-T01, P04-T03, P06-T01]
+    artefacts: [greenapi/observers/microcks.py, greenapi/analysis/assembly.py]
+    verification:
+      - test: tests/greenapi/test_microcks.py::AdapterTests::test_session_delta_waits_for_the_flush_delay
+      - test: tests/greenapi/test_analysis.py::AssemblyTest::test_cross_check_outcomes
+    status: planned
+    note: Spike-gated (P01-T02); Microcks 1.16's counter endpoint is emulated by the fake in the tests.
+
+  - id: PRM-31
+    promise: 100 % local and replayable in CI
+    quotes: ["100 % local · rejouable en CI"]
+    formats: [G]
+    requirements: [NFR-008, FR-027]
+    tasks: [P04-T01, P08-T03, P12-T01]
+    artefacts: [templates/ci/greenapi-journeys.yml, publish/github/workflows/greenapi-tests.yml]
+    verification:
+      - test: tests/greenapi/test_ci_template.py::TemplateCommandTests::test_template_commands_on_the_demo_fixtures
+      - test: tests/greenapi/test_safety.py::HostRuleTests::test_exposed_bind_warns
+    status: implemented
+
+  - id: PRM-32
+    promise: Every endpoint is green, the journey is not
+    quotes: ["Vos endpoints sont verts. Votre parcours, non."]
+    formats: [C, G]
+    requirements: [FR-021, FR-025]
+    tasks: [P06-T04, P09-T01, P11-T01, P12-T01]
+    artefacts: [greenapi/endpoints.py, samples/journey-demo/contracts/devis.openapi.yaml]
+    verification:
+      - test: tests/greenapi/test_dashboard.py::DashboardTests::test_every_endpoint_green_but_journey_not_headline
+      - test: tests/greenapi/test_endpoints_stage.py::EndpointsStageTest::test_green_definition_on_season1_output
+    status: implemented
+
+  - id: PRM-33
+    promise: Nothing from the 2026 talk is replayed
+    quotes: ["Aucune démo de 2026 n'est rejouée."]
+    formats: [T, N]
+    requirements: [FR-026]
+    tasks: [P11-T03]
+    artefacts: [greenapi/demo.py]
+    verification:
+      - test: tests/greenapi/test_demo.py::CutDataTests::test_season_one_is_only_the_endpoints_panel
+    status: implemented
+
+  - id: PRM-34
+    promise: "One arc: record, mock, model, replay, analyse, simulate, gate"
+    quotes: ["Enregistrer → Mocker → Modéliser → Rejouer → Analyser → Simuler → Bloquer en CI"]
+    formats: [C, T, L, G]
+    requirements: [FR-001, FR-003]
+    tasks: [P02-T02, P11-T03]
+    artefacts: [greenapi/pipeline.py, greenapi/demo.py]
+    verification:
+      - test: tests/greenapi/test_pipeline.py::PipelineTests::test_selects_stages_in_fixed_order
+      - test: tests/greenapi/test_demo.py::CutDataTests::test_talks_follow_the_seven_step_arc
+    status: implemented
+
+  - id: PRM-35
+    promise: The completed-journey unit follows Green Software Foundation guidance that is still a draft, not endorsed
+    quotes: ["guidance du Green Software Foundation encore à l'état de draft, non endossée"]
+    formats: [C, N]
+    requirements: [NFR-004]
+    tasks: [P06-T03, P09-T01, P12-T02]
+    artefacts: [docs/greenapi/methodologie.md, docs/international/greenapi/methodology.md]
+    verification:
+      - test: tests/greenapi/test_analysis.py::FootprintTest::test_methodology_statement
+      - test: tests/greenapi/test_docs.py::DocsTests::test_methodology_states_the_draft_guidance
+    status: implemented
+
+  - id: PRM-36
+    promise: With the optimised contract, the budget is respected (projected from the simulation)
+    quotes:
+      - "v2 = contrat optimisé : on simule avant de coder"
+      - "✗ budget dépassé ✓ budget respecté"
+    formats: [G]
+    requirements: [FR-016, FR-018]
+    tasks: [P08-T01, P09-T01]
+    artefacts: [greenapi/analysis/gate.py, greenapi/analysis/simulate.py]
+    verification:
+      - test: tests/greenapi/test_simulation.py::CompareAndGateTest::test_projected_budget
+      - test: tests/greenapi/test_dashboard.py::DashboardTests::test_simulation_and_projected_budget_labels
+    status: implemented

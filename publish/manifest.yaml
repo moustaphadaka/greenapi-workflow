@@ -1,0 +1,108 @@
+# Public export manifest (P03-T02, FR-031, NFR-006, D5).
+#
+# scripts/export-public.py builds the public repository's tree from one commit
+# of this repository: only the paths listed under include and place, never the
+# history. A deny-listed path or string, or a secret, refuses the export; a
+# missing allow-listed path refuses it too. Review this file like code.
+schema: greenapi.publish/v1
+
+# Exported as they are, from the commit being published. A folder ends with /;
+# * and ** are globs. Each entry must match at least one tracked file.
+include:
+  - greenapi/
+  - pyproject.toml
+  - setup.py                      # build hook: copies the season-1 files into the package
+  - MANIFEST.in
+  - greenapi.sh
+  - greenapi.cmd
+  - samples/journey-demo/
+  - templates/ci/greenapi-*.yml
+  - templates/adr/
+  # Season-1 files the endpoints stage runs unchanged (D2).
+  - scripts/green-api-auto-discover.py
+  - scripts/architecture_rules.py
+  - scripts/adr_rules.py
+  - scripts/generate-dashboard.py
+  - dashboard/index.save.html
+  - .spectral.yml
+  - .spectral-arazzo.yml
+  - green-score-threshold.json
+  # The tool's documentation (P12-T02).
+  - docs/greenapi/
+  - docs/international/greenapi/
+  # The public CI runs the tool's tests on three operating systems (P03-T01).
+  - tests/
+  # lab/ joins with the Lab guide and its solution branches (P13-T02, P13-T03)
+  # once the Lab is accepted.
+
+# Export-only files: kept here because they describe the public repository,
+# placed at their public path by the export.
+place:
+  - from: publish/github/workflows/
+    to: .github/workflows/
+  - from: publish/README.md
+    to: README.md
+  - from: publish/NOTICE.md
+    to: NOTICE.md
+
+# Never exported, even inside an included folder.
+exclude:
+  - "**/__pycache__/**"
+  - "**/*.pyc"
+  - samples/journey-demo/orchestrator/target/
+  - tests/greenapi/test_export.py     # tests this internal release script
+  - tests/greenapi/test_promises.py   # the Devoxx promise register stays internal
+
+# Versioned deny-list: any match refuses the export, so a regression in an
+# included folder cannot leak. Paths are globs on the exported and source
+# paths; strings are searched in every exported file, case ignored.
+deny:
+  paths:
+    - reports/
+    - .checkouts/
+    - .azure_pipeline/
+    - .copilot-tracking/
+    - docs/cfp/
+    - docs/devoxx/
+    - "**/PROMISES-COVERAGE*"
+    - "**/WORKSHOP-*.md"
+    - Axa Summit Workshop CFP.md
+    - atelier-project-structure.html
+    - scripts/sobriit_sender.py
+    - scripts/start.sh
+    - scripts/check-promises-coverage.py
+    - scripts/check-devoxx-promises.py
+    - scripts/export-public.py
+    - publish/manifest.yaml
+    - devoxx-*.md
+  strings:
+    - dev.azure.com/axafrance
+    - axafrance.visualstudio.com
+    - intraxa
+    - axa-iardp
+    - AF.WSIARD
+    - sobriit
+    - sobri-it
+    - --app-code
+    - --app-dsi
+    - --app-tribe
+
+# The pinned secrets scanner (gitleaks) comes from the versions lock; the push
+# refuses to go ahead without it. The export also runs built-in patterns.
+scanner:
+  lock: greenapi/resources/versions.lock.json
+  entry: secrets_scanner
+
+# Licence gate (P03-T01): the APIGreenScore licence reading (README badge
+# GPL v3, LICENCE.md CC BY-NC-ND 4.0) and the public repository's own licence
+# come from AXA France's answer. Until confirmed, the first push and every
+# release tag are refused.
+licence:
+  confirmed: false
+  reading: null
+  approved_by: null
+  date: null
+
+# Extra public branches pushed with a release, each exported from its own ref
+# through the same checks: the CI demo pair (P11-T04) and lab/step-N (P13-T03).
+branches: []

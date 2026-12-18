@@ -82,6 +82,39 @@ class CliTests(unittest.TestCase):
         for command in ("run", "init", "doctor", "prefetch", "plugins", "config", "serve"):
             self.assertIn(command, result.stdout)
 
+    def test_global_options_are_accepted_before_and_after_the_command(self) -> None:
+        from greenapi.cli import _parser
+
+        parser = _parser()
+        before = parser.parse_args(["--profile", "ci", "--non-interactive", "--json", "--lang", "en", "run"])
+        after = parser.parse_args(["run", "--profile", "ci", "--non-interactive", "--json", "--lang", "en"])
+        for name in ("command", "profile", "non_interactive", "json", "lang", "config"):
+            self.assertEqual(getattr(before, name), getattr(after, name), name)
+        # Left out after the command, an option keeps what was written before it.
+        kept = parser.parse_args(["--profile", "ci", "--no-open", "run", "--to", "gate"])
+        self.assertEqual((kept.profile, kept.no_open, kept.to_stage), ("ci", True, "gate"))
+        # Written after the command, it wins.
+        self.assertEqual(parser.parse_args(["--profile", "ci", "demo", "--profile", "lab"]).profile, "lab")
+        for argv, name, value in (
+            (["demo", "--non-interactive", "--cut", "tia"], "non_interactive", True),
+            (["lab", "check", "3", "--profile", "lab"], "profile", "lab"),
+            (["config", "show", "--json"], "json", True),
+            (["analyze", "--resume", "runs/x", "--profile", "ci"], "resume", Path("runs/x")),
+            (["gate", "--baseline", "base.json"], "baseline", Path("base.json")),
+        ):
+            with self.subTest(argv=argv):
+                self.assertEqual(getattr(parser.parse_args(argv), name), value)
+
+    def test_set_values_from_both_places_all_apply_in_order(self) -> None:
+        result = self.run_cli(
+            "--config", str(ROOT / "tests/fixtures/greenapi.yaml"),
+            "--set", "report.keep_runs=7", "--set", "report.lang=fr",
+            "config", "show", "--json", "--set", "report.lang=en",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        values = json.loads(result.stdout)["values"]
+        self.assertEqual((values["report"]["keep_runs"], values["report"]["lang"]), (7, "en"))
+
     def test_plugin_list_shows_built_ins(self) -> None:
         result = self.run_cli(
             "--config",

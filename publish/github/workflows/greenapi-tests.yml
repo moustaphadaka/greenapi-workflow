@@ -1,0 +1,146 @@
+# Public CI of greenapi (P03-T01, P12-T01).
+#
+# Export-only: scripts/export-public.py places this file at
+# .github/workflows/greenapi-tests.yml of the public repository.
+#   * tests: unit and contract tests on Linux, Windows and macOS, Python 3.10
+#     and 3.13 (Microcks and the containers are in-process fakes there);
+#   * demo: the Conférence cut end to end on Linux with Docker, the Spring Boot
+#     orchestrator, the pinned Microcks and Collector images: the baseline run
+#     must fail its journey budget (exit 3) and the fixed run must pass (exit 0).
+# Read-only permissions, no secret, pull_request only (never
+# pull_request_target), every action pinned by commit SHA from
+# greenapi/resources/versions.lock.json with its version in a comment.
+
+name: greenapi tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: greenapi-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONUTF8: "1"
+
+jobs:
+  tests:
+    name: tests (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+        python: ["3.10", "3.13"]
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install
+        run: python -m pip install --disable-pip-version-check -e ".[dev]"
+
+      - name: Unit and contract tests
+        run: python -m pytest -q -p no:cacheprovider
+
+      - name: Configuration reference is current
+        run: python -m greenapi.docgen --check
+
+  demo:
+    name: end-to-end demo (Linux, containers)
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Install
+        run: python -m pip install --disable-pip-version-check -e .
+
+      - name: Cache key of the pinned images
+        id: pins
+        run: echo "key=greenapi-bundle-${RUNNER_OS}-$(sha256sum greenapi/resources/versions.lock.json | cut -c1-20)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the pinned images and Java agent
+        id: bundle
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/greenapi-bundle.tar
+          key: ${{ steps.pins.outputs.key }}
+
+      - name: Import the offline bundle
+        if: steps.bundle.outputs.cache-hit == 'true'
+        run: python -m greenapi prefetch --import "$RUNNER_TEMP/greenapi-bundle.tar"
+
+      - name: Prefetch and export the offline bundle
+        if: steps.bundle.outputs.cache-hit != 'true'
+        run: |
+          python -m greenapi prefetch --skip-wheels
+          python -m greenapi prefetch --export "$RUNNER_TEMP/greenapi-bundle.tar"
+
+      - name: Save the offline bundle
+        if: steps.bundle.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/greenapi-bundle.tar
+          key: ${{ steps.pins.outputs.key }}
+
+      - name: Build the demo orchestrator
+        run: mvn -B -ntp -q -f samples/journey-demo/orchestrator/pom.xml package -DskipTests
+
+      - name: Doctor
+        run: python -m greenapi --profile demo doctor
+
+      - name: Conference cut, the baseline fails and the fix passes
+        run: python -m greenapi --non-interactive --no-open --run-dir "$RUNNER_TEMP/greenapi" demo --cut conf
+
+      - name: Collect dashboards, reports and summaries
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/greenapi-artefacts"
+          for run in "$RUNNER_TEMP"/greenapi/runs/*/; do
+            [ -d "$run" ] || continue
+            target="$RUNNER_TEMP/greenapi-artefacts/$(basename "$run")"
+            mkdir -p "$target"
+            for name in dashboard.html journeys-report.json summary.md; do
+              if [ -f "$run/$name" ]; then cp "$run/$name" "$target/"; fi
+            done
+            if [ -f "$run/summary.md" ]; then cat "$run/summary.md" >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+
+      - name: Upload dashboards, reports and summaries
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: greenapi-demo
+          path: ${{ runner.temp }}/greenapi-artefacts/
+          if-no-files-found: warn
+          retention-days: 14

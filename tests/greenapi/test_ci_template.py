@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -22,6 +23,9 @@ TEMPLATE = ROOT / "templates" / "ci" / "greenapi-journeys.yml"
 VERSIONS = ROOT / "greenapi" / "resources" / "versions.lock.json"
 DEMO = ROOT / "samples" / "journey-demo"
 BASELINE = ROOT / "tests" / "fixtures" / "dashboard" / "run" / "journeys-report.json"
+# The public workflow (P12-T01) is export-only: publish/ here, .github/workflows/ in the export.
+PUBLIC_WORKFLOW = next((path for path in (ROOT / "publish" / "github" / "workflows" / "greenapi-tests.yml",
+                                          ROOT / ".github" / "workflows" / "greenapi-tests.yml") if path.is_file()), None)
 SHA = re.compile(r"^(?P<action>[\w.-]+/[\w.-]+)(?:/[\w.-]+)?@(?P<sha>[0-9a-f]{40})$")
 
 
@@ -198,6 +202,90 @@ class TemplateCommandTests(unittest.TestCase):
         self.assertIn("::error title=greenapi verdict::", verdict.stdout)
         passed = self.bash("Verdict", EXIT_CODE="0")
         self.assertEqual(passed.returncode, 0)
+
+
+@unittest.skipIf(PUBLIC_WORKFLOW is None, "the public CI workflow is not in this checkout")
+class PublicWorkflowTests(unittest.TestCase):
+    """P12-T01: the public repository's own CI follows the template's rules."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.text = PUBLIC_WORKFLOW.read_text(encoding="utf-8")
+        cls.workflow = yaml.safe_load(cls.text)
+        cls.jobs = cls.workflow["jobs"]
+
+    def test_pull_request_trigger_read_only_and_no_secret(self) -> None:
+        triggers = self.workflow.get("on", self.workflow.get(True))
+        self.assertIn("pull_request", triggers)
+        self.assertNotIn("pull_request_target", triggers)
+        code = [line for line in self.text.splitlines() if not line.lstrip().startswith("#")]
+        self.assertNotIn("pull_request_target", "\n".join(code))
+        self.assertEqual(self.workflow["permissions"], {"contents": "read"})
+        for name, job in self.jobs.items():
+            with self.subTest(job=name):
+                for scope, level in job.get("permissions", {}).items():
+                    self.assertEqual(level, "read", scope)
+                self.assertLessEqual(job["timeout-minutes"], 30)
+        self.assertNotIn("secrets.", self.text)
+        self.assertNotIn("git push", self.text)
+        self.assertNotIn(": write", self.text)
+
+    def test_every_action_is_pinned_by_sha_matching_versions_lock(self) -> None:
+        pins = json.loads(VERSIONS.read_text(encoding="utf-8"))["actions"]
+        seen = set()
+        for name, job in self.jobs.items():
+            for step in job["steps"]:
+                uses = step.get("uses")
+                if not uses:
+                    continue
+                with self.subTest(job=name, uses=uses):
+                    match = SHA.match(uses)
+                    self.assertIsNotNone(match, f"{uses} is not pinned by a full commit SHA")
+                    pin = pins[match["action"]]
+                    self.assertEqual(match["sha"], pin["sha"])
+                    line = next(line for line in self.text.splitlines() if uses in line)
+                    self.assertTrue(line.rstrip().endswith(f"# {pin['tag']}"), line)
+                    if match["action"] == "actions/checkout":
+                        self.assertIs(step["with"]["persist-credentials"], False)
+                    seen.add(match["action"])
+        self.assertEqual(seen, {"actions/checkout", "actions/setup-python", "actions/setup-java",
+                                "actions/cache", "actions/upload-artifact"})
+
+    def test_tests_run_on_three_systems_from_the_oldest_supported_python(self) -> None:
+        matrix = self.jobs["tests"]["strategy"]["matrix"]
+        self.assertEqual(len(matrix["os"]), 3)
+        self.assertTrue(any(name.startswith("windows") for name in matrix["os"]))
+        self.assertTrue(any(name.startswith("macos") for name in matrix["os"]))
+        pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        oldest = re.search(r'requires-python\s*=\s*">=(\d+\.\d+)"', pyproject).group(1)
+        self.assertIn(oldest, matrix["python"])
+        steps = "\n".join(step.get("run", "") for step in self.jobs["tests"]["steps"])
+        self.assertIn("python -m pytest", steps)
+        self.assertIn("python -m greenapi.docgen --check", steps)
+
+    def test_demo_plays_the_conference_cut_and_uploads_only_restitution_files(self) -> None:
+        demo = self.jobs["demo"]
+        self.assertEqual(demo["needs"], "tests")
+        steps = {step["name"]: step for step in demo["steps"]}
+        self.assertIn("demo --cut conf", steps["Conference cut, the baseline fails and the fix passes"]["run"])
+        collect = steps["Collect dashboards, reports and summaries"]["run"]
+        self.assertIn("for name in dashboard.html journeys-report.json summary.md", collect)
+        upload = steps["Upload dashboards, reports and summaries"]
+        self.assertEqual(upload["with"]["path"], "${{ runner.temp }}/greenapi-artefacts/")
+        for raw in ("recordings", "traces", "logs/"):
+            self.assertNotIn(raw, collect)
+            self.assertNotIn(raw, upload["with"]["path"])
+        self.assertIn('>> "$GITHUB_STEP_SUMMARY"', collect)
+
+    def test_greenapi_commands_parse(self) -> None:
+        from greenapi.cli import _parser
+
+        commands = [line.strip() for job in self.jobs.values() for step in job["steps"]
+                    for line in step.get("run", "").splitlines() if line.strip().startswith("python -m greenapi ")]
+        self.assertGreaterEqual(len(commands), 4)
+        for command in commands:
+            with self.subTest(command=command):
+                _parser().parse_args(shlex.split(command)[3:])
 
 
 if __name__ == "__main__":

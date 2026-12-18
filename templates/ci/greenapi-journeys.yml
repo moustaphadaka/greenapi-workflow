@@ -10,7 +10,7 @@
 #     and OpenTelemetry Collector on loopback and removes them afterwards;
 #   * uploads dashboard.html, journeys-report.json and summary.md only (never the
 #     raw recordings or traces), appends summary.md to the job summary and fails
-#     on the verdict (exit codes 1 to 6, see docs/greenapi/ci.en.md).
+#     on the verdict (exit codes 1 to 6, see docs/international/greenapi/ci.md).
 #
 # Edit the two places marked EDIT: how to install greenapi, and how to build the API.
 # The ci profile keeps safety.allow_writes false: a journey with POST, PUT, PATCH

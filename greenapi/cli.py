@@ -103,17 +103,45 @@ def _add_run_options(parser: argparse.ArgumentParser, default: object) -> None:
     parser.add_argument("--baseline", type=Path, default=default)
 
 
+def _add_global_options(parser: argparse.ArgumentParser, *, after_command: bool = False) -> None:
+    """The contract's global options (P02-T02), written before the command.
+
+    They are also accepted after the command, an extension: there an option overrides
+    the same option written before the command and, left out, changes nothing (its
+    default is SUPPRESS); ``--set`` values from both places all apply, the later last.
+    """
+
+    def unset(default: object) -> object:
+        return argparse.SUPPRESS if after_command else default
+
+    target = parser.add_argument_group("global options", "also accepted before the command") if after_command else parser
+    target.add_argument("--config", type=Path, default=unset(DEFAULT_CONFIG))
+    target.add_argument("--profile", default=unset(None))
+    target.add_argument("--set", dest="set_values_after" if after_command else "set_values", action="append",
+                        default=unset([]), metavar="SET_VALUES")
+    target.add_argument("--run-dir", type=Path, default=unset(None))
+    target.add_argument("--lang", choices=("fr", "en"), default=unset(None))
+    target.add_argument("--json", action="store_true", default=unset(False))
+    target.add_argument("--verbose", action="store_true", default=unset(False))
+    target.add_argument("--non-interactive", action="store_true", default=unset(False))
+    target.add_argument("--no-open", action="store_true", default=unset(False), help="do not open the dashboard")
+
+
+def _leaf_parsers(parser: argparse.ArgumentParser) -> list[argparse.ArgumentParser]:
+    groups = [action for action in parser._actions if isinstance(action, argparse._SubParsersAction)]
+    if not groups:
+        return [parser]
+    leaves: dict[int, argparse.ArgumentParser] = {}
+    for group in groups:
+        for sub in group.choices.values():
+            for leaf in _leaf_parsers(sub):
+                leaves.setdefault(id(leaf), leaf)
+    return list(leaves.values())
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = GreenApiArgumentParser(prog="greenapi")
-    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
-    parser.add_argument("--profile")
-    parser.add_argument("--set", dest="set_values", action="append", default=[])
-    parser.add_argument("--run-dir", type=Path)
-    parser.add_argument("--lang", choices=("fr", "en"))
-    parser.add_argument("--json", action="store_true")
-    parser.add_argument("--verbose", action="store_true")
-    parser.add_argument("--non-interactive", action="store_true")
-    parser.add_argument("--no-open", action="store_true", help="do not open the dashboard")
+    _add_global_options(parser)
     _add_run_options(parser, None)
 
     commands = parser.add_subparsers(dest="command")
@@ -122,7 +150,11 @@ def _parser() -> argparse.ArgumentParser:
     run = commands.add_parser("run", help="run the configured stage pipeline")
     _add_run_options(run, argparse.SUPPRESS)
     for stage_name in STAGE_ORDER:
-        commands.add_parser(stage_name, help=f"run the {stage_name} stage")
+        stage = commands.add_parser(stage_name, help=f"run the {stage_name} stage")
+        stage.add_argument("--resume", type=Path, default=argparse.SUPPRESS, metavar="RUN_DIR",
+                           help="run folder to continue (default: the latest run)")
+        stage.add_argument("--baseline", type=Path, default=argparse.SUPPRESS, metavar="FILE",
+                           help="reference journeys-report.json for the regression rules")
 
     init = commands.add_parser("init", help="write a greenapi.yaml for an existing API")
     init.add_argument("--dir", type=Path, default=Path("."), help="project folder to inspect (default: current folder)")
@@ -171,6 +203,8 @@ def _parser() -> argparse.ArgumentParser:
     plugins = commands.add_parser("plugins", help="inspect registered plugins")
     plugin_commands = plugins.add_subparsers(dest="plugin_command", required=True)
     plugin_commands.add_parser("list", help="list registered plugins")
+    for leaf in _leaf_parsers(parser):
+        _add_global_options(leaf, after_command=True)
     parser.set_defaults(command="run")
     return parser
 
@@ -569,6 +603,7 @@ def _prefetch(args: argparse.Namespace) -> int:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    args.set_values = [*args.set_values, *getattr(args, "set_values_after", [])]
     if args.command is None:
         args.command = "run"
     if args.command == "version":
