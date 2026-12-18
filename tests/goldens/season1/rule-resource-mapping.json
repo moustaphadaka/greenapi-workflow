@@ -1,0 +1,745 @@
+{
+  "appname": "golden",
+  "endpoint_rules": {
+    "get:/actuator/health": [
+      "DE08_fields",
+      "DE01_compression",
+      "DE06_delta",
+      "range_206",
+      "AR02_format_cbor",
+      "LO01_observability",
+      "US07_rate_limit",
+      "AR01_event_driven",
+      "AR02_runtime_close",
+      "AR03_unique_api",
+      "AR04_scalable_infra",
+      "AR05_cloud_footprint"
+    ],
+    "get:/items": [
+      "DE11_pagination",
+      "DE08_fields",
+      "DE01_compression",
+      "DE06_delta",
+      "range_206",
+      "AR02_format_cbor",
+      "US07_rate_limit",
+      "AR01_event_driven",
+      "AR02_runtime_close",
+      "AR03_unique_api",
+      "AR04_scalable_infra",
+      "AR05_cloud_footprint"
+    ],
+    "get:/items/changes": [
+      "DE11_pagination",
+      "DE08_fields",
+      "DE01_compression",
+      "DE06_delta",
+      "range_206",
+      "AR02_format_cbor",
+      "US07_rate_limit",
+      "AR01_event_driven",
+      "AR02_runtime_close",
+      "AR03_unique_api",
+      "AR04_scalable_infra",
+      "AR05_cloud_footprint"
+    ],
+    "get:/items/events": [
+      "DE11_pagination",
+      "DE08_fields",
+      "DE01_compression",
+      "DE06_delta",
+      "range_206",
+      "AR02_format_cbor",
+      "US07_rate_limit",
+      "AR01_event_driven",
+      "AR02_runtime_close",
+      "AR03_unique_api",
+      "AR04_scalable_infra",
+      "AR05_cloud_footprint"
+    ],
+    "get:/items/{id}": [
+      "DE08_fields",
+      "DE01_compression",
+      "DE02_DE03_cache",
+      "DE06_delta",
+      "range_206",
+      "AR02_format_cbor",
+      "US07_rate_limit",
+      "AR01_event_driven",
+      "AR02_runtime_close",
+      "AR03_unique_api",
+      "AR04_scalable_infra",
+      "AR05_cloud_footprint"
+    ]
+  },
+  "green_score_summary": {
+    "grade": "E",
+    "max": 123,
+    "total": 36
+  },
+  "rule_resource_mapping": {
+    "AR01_event_driven": {
+      "candidate_count": 5,
+      "candidates": [],
+      "category": "architecture",
+      "description": "Use an event-driven architecture (callbacks, webhooks, AsyncAPI, SSE, WebSocket, broker) to avoid polling.",
+      "detected_provider": null,
+      "duplicates": [],
+      "evidence": [],
+      "id": "AR01",
+      "label": "Architecture événementielle",
+      "matched_count": 0,
+      "max_pts": 6,
+      "migration_advice": [
+        {
+          "condition": "polling-path-token",
+          "endpoint": {
+            "method": "GET",
+            "path": "/items/changes"
+          },
+          "evidence": "Path matches /(changes|since|events|notifications|updates|polls)/",
+          "suggestion": "Remplacer le polling par un flux d'événements: exposer le même besoin via SSE (text/event-stream) ou un sujet AsyncAPI/Kafka pour pousser les changements aux abonnés.",
+          "target_pattern": "SSE or AsyncAPI subscription"
+        },
+        {
+          "condition": "long-polling-query",
+          "endpoint": {
+            "method": "GET",
+            "path": "/items/changes"
+          },
+          "evidence": "Query params suggesting long-poll: since",
+          "suggestion": "Long-polling détecté → migrer vers WebSocket ou SSE. Le client ouvre une seule connexion et reçoit les événements push, divisant les RTT/CPU par 10 à 100×.",
+          "target_pattern": "WebSocket or SSE"
+        },
+        {
+          "condition": "polling-path-token",
+          "endpoint": {
+            "method": "GET",
+            "path": "/items/events"
+          },
+          "evidence": "Path matches /(changes|since|events|notifications|updates|polls)/",
+          "suggestion": "Remplacer le polling par un flux d'événements: exposer le même besoin via SSE (text/event-stream) ou un sujet AsyncAPI/Kafka pour pousser les changements aux abonnés.",
+          "target_pattern": "SSE or AsyncAPI subscription"
+        }
+      ],
+      "recommendations": [
+        "No EDA signal detected, but 3 opportunity(ies) to migrate to SSE/AsyncAPI/WebSocket were found (see EDA Advisor)."
+      ],
+      "score": 0,
+      "suggestions": [
+        {
+          "action": "Remplacer le polling par un flux d'événements: exposer le même besoin via SSE (text/event-stream) ou un sujet AsyncAPI/Kafka pour pousser les changements aux abonnés.",
+          "how": "Condition détectée: polling-path-token\nIndice: Path matches /(changes|since|events|notifications|updates|polls)/\nCible recommandée: SSE or AsyncAPI subscription",
+          "impact": "+6 pts (AR01) — supprime un cycle de polling, réduit la bande passante et la charge serveur.",
+          "priority": "high",
+          "source": "AR01_eda_advisor",
+          "target": "GET /items/changes"
+        },
+        {
+          "action": "Long-polling détecté → migrer vers WebSocket ou SSE. Le client ouvre une seule connexion et reçoit les événements push, divisant les RTT/CPU par 10 à 100×.",
+          "how": "Condition détectée: long-polling-query\nIndice: Query params suggesting long-poll: since\nCible recommandée: WebSocket or SSE",
+          "impact": "+6 pts (AR01) — supprime un cycle de polling, réduit la bande passante et la charge serveur.",
+          "priority": "high",
+          "source": "AR01_eda_advisor",
+          "target": "GET /items/changes"
+        },
+        {
+          "action": "Remplacer le polling par un flux d'événements: exposer le même besoin via SSE (text/event-stream) ou un sujet AsyncAPI/Kafka pour pousser les changements aux abonnés.",
+          "how": "Condition détectée: polling-path-token\nIndice: Path matches /(changes|since|events|notifications|updates|polls)/\nCible recommandée: SSE or AsyncAPI subscription",
+          "impact": "+6 pts (AR01) — supprime un cycle de polling, réduit la bande passante et la charge serveur.",
+          "priority": "high",
+          "source": "AR01_eda_advisor",
+          "target": "GET /items/events"
+        },
+        {
+          "action": "No EDA signal detected, but 3 opportunity(ies) to migrate to SSE/AsyncAPI/WebSocket were found (see EDA Advisor).",
+          "how": "",
+          "impact": "+6 pts (AR01).",
+          "priority": "medium",
+          "source": "AR01_reco",
+          "target": "AR01"
+        }
+      ],
+      "validated": false
+    },
+    "AR02_format_cbor": {
+      "candidate_count": 5,
+      "candidates": [
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/items",
+          "reason": "Standard JSON format"
+        },
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/items/{id}",
+          "reason": "Standard JSON format"
+        },
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/items/changes",
+          "reason": "Standard JSON format"
+        },
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/items/events",
+          "reason": "Standard JSON format"
+        },
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/actuator/health",
+          "reason": "Standard JSON format"
+        }
+      ],
+      "description": "A binary-format endpoint (CBOR, protobuf...) must exist.",
+      "id": "BIN01",
+      "label": "Format binaire (CBOR)",
+      "matched_count": 0,
+      "max_pts": 10,
+      "score": 0,
+      "suggestions": [
+        {
+          "action": "Add a binary format alternative (CBOR or Protobuf)",
+          "how": "Spring Boot + CBOR:\n  1. Add dependency: com.fasterxml.jackson.dataformat:jackson-dataformat-cbor\n  2. Register the converter:\n     @Bean\n     public HttpMessageConverter<Object> cborConverter(ObjectMapper mapper) {\n       ObjectMapper cborMapper = new ObjectMapper(new CBORFactory());\n       return new MappingJackson2CborHttpMessageConverter(cborMapper);\n     }\n  3. Clients send: Accept: application/cbor\n\nAlternative (Protobuf):\n  Add spring-boot-starter-protobuf and define .proto schemas.\n  Register ProtobufHttpMessageConverter.",
+          "impact": "+10 pts — binary formats are 30-50% smaller than JSON",
+          "priority": "low",
+          "target": "GET /items  (add CBOR variant)"
+        },
+        {
+          "action": "Add a binary format alternative (CBOR or Protobuf)",
+          "how": "Spring Boot + CBOR:\n  1. Add dependency: com.fasterxml.jackson.dataformat:jackson-dataformat-cbor\n  2. Register the converter:\n     @Bean\n     public HttpMessageConverter<Object> cborConverter(ObjectMapper mapper) {\n       ObjectMapper cborMapper = new ObjectMapper(new CBORFactory());\n       return new MappingJackson2CborHttpMessageConverter(cborMapper);\n     }\n  3. Clients send: Accept: application/cbor\n\nAlternative (Protobuf):\n  Add spring-boot-starter-protobuf and define .proto schemas.\n  Register ProtobufHttpMessageConverter.",
+          "impact": "+10 pts — binary formats are 30-50% smaller than JSON",
+          "priority": "low",
+          "target": "GET /items/changes  (add CBOR variant)"
+        }
+      ],
+      "validated": false
+    },
+    "AR02_runtime_close": {
+      "candidate_count": 5,
+      "candidates": [],
+      "category": "architecture",
+      "description": "Deploy the API as close as possible to consumers (CDN, edge, multi-region anycast).",
+      "detected_provider": null,
+      "duplicates": [],
+      "evidence": [
+        {
+          "kind": "tls_skip",
+          "value": "no HTTPS target available",
+          "where": "n/a"
+        }
+      ],
+      "id": "AR02",
+      "label": "Runtime proche du consommateur",
+      "matched_count": 0,
+      "max_pts": 7,
+      "migration_advice": [],
+      "recommendations": [
+        "No cross-validated edge/CDN signal (runtime + HEAD). Place the API behind a multi-region edge/CDN (Cloudflare, CloudFront, Front Door, Fastly, Akamai…) to bring the runtime closer to consumers.",
+        "The OpenAPI spec declares only one server URL. Add multiple regional `servers[]` entries (e.g. eu-west, us-east) to document a multi-region deployment.",
+        "Enable HTTPS on the target to measure TLS latency and benefit from a modern edge/CDN."
+      ],
+      "score": 0,
+      "suggestions": [
+        {
+          "action": "No cross-validated edge/CDN signal (runtime + HEAD). Place the API behind a multi-region edge/CDN (Cloudflare, CloudFront, Front Door, Fastly, Akamai…) to bring the runtime closer to consumers.",
+          "how": "",
+          "impact": "+7 pts (AR02).",
+          "priority": "medium",
+          "source": "AR02_reco",
+          "target": "AR02"
+        },
+        {
+          "action": "The OpenAPI spec declares only one server URL. Add multiple regional `servers[]` entries (e.g. eu-west, us-east) to document a multi-region deployment.",
+          "how": "",
+          "impact": "+7 pts (AR02).",
+          "priority": "medium",
+          "source": "AR02_reco",
+          "target": "AR02"
+        },
+        {
+          "action": "Enable HTTPS on the target to measure TLS latency and benefit from a modern edge/CDN.",
+          "how": "",
+          "impact": "+7 pts (AR02).",
+          "priority": "medium",
+          "source": "AR02_reco",
+          "target": "AR02"
+        }
+      ],
+      "validated": false
+    },
+    "AR03_unique_api": {
+      "candidate_count": 5,
+      "candidates": [],
+      "category": "architecture",
+      "description": "Avoid duplicating APIs that serve the same purpose (duplicate infrastructure = duplicate footprint).",
+      "detected_provider": null,
+      "duplicates": [],
+      "evidence": [
+        {
+          "kind": "info",
+          "value": "1 OpenAPI spec(s) analysée(s) — pas de duplication",
+          "where": "scope"
+        }
+      ],
+      "id": "AR03",
+      "label": "Une seule API par besoin",
+      "matched_count": 5,
+      "max_pts": 3,
+      "migration_advice": [],
+      "recommendations": [],
+      "score": 3,
+      "suggestions": [],
+      "validated": true
+    },
+    "AR04_scalable_infra": {
+      "candidate_count": 5,
+      "candidates": [],
+      "category": "infrastructure",
+      "description": "Prefer auto-scalable infrastructure (HPA, KEDA, autoscaling, serverless).",
+      "detected_provider": null,
+      "duplicates": [],
+      "evidence": [],
+      "id": "AR04",
+      "label": "Infrastructure scalable",
+      "matched_count": 0,
+      "max_pts": 5,
+      "migration_advice": [],
+      "recommendations": [
+        "AR04 will be evaluated through an IaC scan (HPA, KEDA, Terraform/Bicep autoscaling) and serverless markers in pom.xml/*.csproj/package.json — pass --source-dir <path> to enable the Phase 2 scan."
+      ],
+      "score": 0,
+      "suggestions": [
+        {
+          "action": "AR04 will be evaluated through an IaC scan (HPA, KEDA, Terraform/Bicep autoscaling) and serverless markers in pom.xml/*.csproj/package.json — pass --source-dir <path> to enable the Phase 2 scan.",
+          "how": "",
+          "impact": "+5 pts (AR04).",
+          "priority": "medium",
+          "source": "AR04_reco",
+          "target": "AR04"
+        }
+      ],
+      "validated": false
+    },
+    "AR05_cloud_footprint": {
+      "candidate_count": 5,
+      "candidates": [],
+      "category": "infrastructure",
+      "description": "Track the carbon footprint through the cloud provider's native dashboard.",
+      "detected_provider": null,
+      "duplicates": [],
+      "evidence": [],
+      "id": "AR05",
+      "label": "Dashboard d'empreinte cloud",
+      "matched_count": 0,
+      "max_pts": 2,
+      "migration_advice": [],
+      "recommendations": [
+        "No cloud provider detected through HTTP headers. If the API is hosted on AWS/Azure/GCP/OVH, check edge header exposure or manually confirm dashboard usage with ``--cloud-footprint-confirmed``.",
+        "No standard telemetry detected (/actuator/metrics, /metrics, /q/metrics). Expose metrics to feed the dashboard."
+      ],
+      "score": 0,
+      "suggestions": [
+        {
+          "action": "No cloud provider detected through HTTP headers. If the API is hosted on AWS/Azure/GCP/OVH, check edge header exposure or manually confirm dashboard usage with ``--cloud-footprint-confirmed``.",
+          "how": "",
+          "impact": "+2 pts (AR05).",
+          "priority": "medium",
+          "source": "AR05_reco",
+          "target": "AR05"
+        },
+        {
+          "action": "No standard telemetry detected (/actuator/metrics, /metrics, /q/metrics). Expose metrics to feed the dashboard.",
+          "how": "",
+          "impact": "+2 pts (AR05).",
+          "priority": "medium",
+          "source": "AR05_reco",
+          "target": "AR05"
+        }
+      ],
+      "validated": false
+    },
+    "DE01_compression": {
+      "candidate_count": 5,
+      "candidates": [
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/items",
+          "reason": "No gzip/brotli compression detected"
+        },
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/items/{id}",
+          "reason": "No gzip/brotli compression detected"
+        },
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/items/changes",
+          "reason": "No gzip/brotli compression detected"
+        },
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/items/events",
+          "reason": "No gzip/brotli compression detected"
+        },
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/actuator/health",
+          "reason": "No gzip/brotli compression detected"
+        }
+      ],
+      "description": "The server must support Accept-Encoding: gzip.",
+      "id": "DE01",
+      "label": "Compression",
+      "matched_count": 0,
+      "max_pts": 15,
+      "score": 0,
+      "suggestions": [
+        {
+          "action": "Enable gzip compression on the server",
+          "how": "Option 1 — Spring Boot application.yml:\n  server:\n    compression:\n      enabled: true\n      min-response-size: 1024\n      mime-types: application/json,application/xml,text/html,text/plain\n\nOption 2 — Nginx (if reverse proxy):\n  gzip on;\n  gzip_types application/json application/xml text/plain;\n  gzip_min_length 1024;\n  gzip_comp_level 6;\n\nBoth options apply to ALL endpoints automatically.",
+          "impact": "+3.0 pts/endpoint (total gap: 15 pts) — typically 60-80% payload reduction",
+          "priority": "high",
+          "target": "ALL endpoints (server-level)"
+        }
+      ],
+      "validated": false
+    },
+    "DE02_DE03_cache": {
+      "candidate_count": 1,
+      "candidates": [
+        {
+          "matched": true,
+          "method": "GET",
+          "path": "/items/{id}",
+          "reason": "OpenAPI response header ETag declared"
+        }
+      ],
+      "description": "Individual resources must support ETag + If-None-Match -> 304.",
+      "id": "DE02/DE03",
+      "label": "Cache ETag/304",
+      "matched_count": 1,
+      "max_pts": 15,
+      "score": 15,
+      "suggestions": [],
+      "validated": true
+    },
+    "DE06_delta": {
+      "candidate_count": 5,
+      "candidates": [
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/items",
+          "reason": "Not a delta/changes endpoint"
+        },
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/items/{id}",
+          "reason": "Not a delta/changes endpoint"
+        },
+        {
+          "matched": true,
+          "method": "GET",
+          "path": "/items/changes",
+          "reason": "Path contains 'change', 'delta' or 'since'"
+        },
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/items/events",
+          "reason": "Not a delta/changes endpoint"
+        },
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/actuator/health",
+          "reason": "Not a delta/changes endpoint"
+        }
+      ],
+      "description": "A /changes?since= endpoint or equivalent must exist.",
+      "id": "DE06",
+      "label": "Delta / Changes",
+      "matched_count": 1,
+      "max_pts": 10,
+      "score": 2,
+      "suggestions": [
+        {
+          "action": "Add a delta/changes endpoint with a 'since' parameter",
+          "how": "Spring Boot: Add a new endpoint that filters by updatedAt:\n  @GetMapping(\"/changes\")\n  public ApiResponse<List<T>> getChanges(\n      @RequestParam @DateTimeFormat(iso = ISO.DATE_TIME) LocalDateTime since) {\n    return ApiResponse.success(\n        repository.findByUpdatedAtAfter(since));\n  }\n\nPrerequisite: Add an 'updatedAt' column with @UpdateTimestamp\nto your entity, and a repository method findByUpdatedAtAfter().\nAlternative: Add @RequestParam 'since' to existing /items.",
+          "impact": "+2.0 pts/endpoint (total gap: 8 pts) — clients fetch only what changed since last sync",
+          "priority": "medium",
+          "target": "GET /items/changes  (new endpoint)"
+        },
+        {
+          "action": "Add a delta/changes endpoint with a 'since' parameter",
+          "how": "Spring Boot: Add a new endpoint that filters by updatedAt:\n  @GetMapping(\"/changes\")\n  public ApiResponse<List<T>> getChanges(\n      @RequestParam @DateTimeFormat(iso = ISO.DATE_TIME) LocalDateTime since) {\n    return ApiResponse.success(\n        repository.findByUpdatedAtAfter(since));\n  }\n\nPrerequisite: Add an 'updatedAt' column with @UpdateTimestamp\nto your entity, and a repository method findByUpdatedAtAfter().\nAlternative: Add @RequestParam 'since' to existing /items/changes.",
+          "impact": "+2.0 pts/endpoint (total gap: 8 pts) — clients fetch only what changed since last sync",
+          "priority": "medium",
+          "target": "GET /items/changes/changes  (new endpoint)"
+        },
+        {
+          "action": "Add a delta/changes endpoint with a 'since' parameter",
+          "how": "Spring Boot: Add a new endpoint that filters by updatedAt:\n  @GetMapping(\"/changes\")\n  public ApiResponse<List<T>> getChanges(\n      @RequestParam @DateTimeFormat(iso = ISO.DATE_TIME) LocalDateTime since) {\n    return ApiResponse.success(\n        repository.findByUpdatedAtAfter(since));\n  }\n\nPrerequisite: Add an 'updatedAt' column with @UpdateTimestamp\nto your entity, and a repository method findByUpdatedAtAfter().\nAlternative: Add @RequestParam 'since' to existing /items/events.",
+          "impact": "+2.0 pts/endpoint (total gap: 8 pts) — clients fetch only what changed since last sync",
+          "priority": "medium",
+          "target": "GET /items/events/changes  (new endpoint)"
+        }
+      ],
+      "validated": true
+    },
+    "DE08_fields": {
+      "candidate_count": 5,
+      "candidates": [
+        {
+          "matched": true,
+          "method": "GET",
+          "path": "/items",
+          "reason": "Field filter params: fields"
+        },
+        {
+          "matched": true,
+          "method": "GET",
+          "path": "/items/{id}",
+          "reason": "Field filter params: fields"
+        },
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/items/changes",
+          "reason": "No field filter param (fields/select)"
+        },
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/items/events",
+          "reason": "No field filter param (fields/select)"
+        },
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/actuator/health",
+          "reason": "No field filter param (fields/select)"
+        }
+      ],
+      "description": "Support a 'fields' parameter to reduce the payload.",
+      "id": "DE08",
+      "label": "Filtrage de champs",
+      "matched_count": 2,
+      "max_pts": 15,
+      "score": 6,
+      "suggestions": [
+        {
+          "action": "Add a 'fields' query parameter for sparse fieldsets",
+          "how": "Spring Boot: Add an optional @RequestParam and filter the DTO:\n  @GetMapping\n  public ApiResponse<?> list(\n      @RequestParam(required = false) String fields) {\n    // If fields != null, use Jackson @JsonFilter or a projection\n    // to return only the requested fields.\n  }\nAlternative: Use a custom Jackson MappingJacksonValue with a\nSimpleFilterProvider that keeps only the requested properties.\nOpenAPI: The 'fields' param will appear automatically.",
+          "impact": "+3.0 pts/endpoint (total gap: 9 pts) — lets clients request only needed fields, reducing payload",
+          "priority": "high",
+          "target": "GET /items/changes"
+        },
+        {
+          "action": "Add a 'fields' query parameter for sparse fieldsets",
+          "how": "Spring Boot: Add an optional @RequestParam and filter the DTO:\n  @GetMapping\n  public ApiResponse<?> list(\n      @RequestParam(required = false) String fields) {\n    // If fields != null, use Jackson @JsonFilter or a projection\n    // to return only the requested fields.\n  }\nAlternative: Use a custom Jackson MappingJacksonValue with a\nSimpleFilterProvider that keeps only the requested properties.\nOpenAPI: The 'fields' param will appear automatically.",
+          "impact": "+3.0 pts/endpoint (total gap: 9 pts) — lets clients request only needed fields, reducing payload",
+          "priority": "high",
+          "target": "GET /items/events"
+        },
+        {
+          "action": "Add a 'fields' query parameter for sparse fieldsets",
+          "how": "Spring Boot: Add an optional @RequestParam and filter the DTO:\n  @GetMapping\n  public ApiResponse<?> list(\n      @RequestParam(required = false) String fields) {\n    // If fields != null, use Jackson @JsonFilter or a projection\n    // to return only the requested fields.\n  }\nAlternative: Use a custom Jackson MappingJacksonValue with a\nSimpleFilterProvider that keeps only the requested properties.\nOpenAPI: The 'fields' param will appear automatically.",
+          "impact": "+3.0 pts/endpoint (total gap: 9 pts) — lets clients request only needed fields, reducing payload",
+          "priority": "high",
+          "target": "GET /actuator/health"
+        }
+      ],
+      "validated": true
+    },
+    "DE11_pagination": {
+      "candidate_count": 3,
+      "candidates": [
+        {
+          "matched": true,
+          "method": "GET",
+          "path": "/items",
+          "reason": "Pagination params: page, size"
+        },
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/items/changes",
+          "reason": "No pagination params (page/size/limit/offset/cursor)"
+        },
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/items/events",
+          "reason": "No pagination params (page/size/limit/offset/cursor)"
+        }
+      ],
+      "description": "Collection endpoints must support pagination (page/size or limit/offset).",
+      "id": "DE11",
+      "label": "Pagination",
+      "matched_count": 1,
+      "max_pts": 15,
+      "score": 5,
+      "suggestions": [
+        {
+          "action": "Add pagination parameters (page & size)",
+          "how": "Spring Boot: Change return type from List<T> to Page<T> and add @RequestParam defaultValue parameters:\n  @GetMapping\n  public ApiResponse<Page<T>> list(\n      @RequestParam(defaultValue = \"0\") int page,\n      @RequestParam(defaultValue = \"20\") int size) {\n    return ApiResponse.success(repository.findAll(PageRequest.of(page, size)));\n  }\nOpenAPI: params 'page' and 'size' will appear automatically via springdoc.",
+          "impact": "+5.0 pts/endpoint (total gap: 10 pts) — reduces payload size for large collections",
+          "priority": "high",
+          "target": "GET /items/changes"
+        },
+        {
+          "action": "Add pagination parameters (page & size)",
+          "how": "Spring Boot: Change return type from List<T> to Page<T> and add @RequestParam defaultValue parameters:\n  @GetMapping\n  public ApiResponse<Page<T>> list(\n      @RequestParam(defaultValue = \"0\") int page,\n      @RequestParam(defaultValue = \"20\") int size) {\n    return ApiResponse.success(repository.findAll(PageRequest.of(page, size)));\n  }\nOpenAPI: params 'page' and 'size' will appear automatically via springdoc.",
+          "impact": "+5.0 pts/endpoint (total gap: 10 pts) — reduces payload size for large collections",
+          "priority": "high",
+          "target": "GET /items/events"
+        }
+      ],
+      "validated": true
+    },
+    "LO01_observability": {
+      "candidate_count": 1,
+      "candidates": [
+        {
+          "matched": true,
+          "method": "GET",
+          "path": "/actuator/health",
+          "reason": "Health/observability endpoint in OpenAPI spec"
+        }
+      ],
+      "description": "Actuator / health / metrics must be exposed.",
+      "id": "LO01",
+      "label": "Observabilite",
+      "matched_count": 1,
+      "max_pts": 5,
+      "score": 5,
+      "suggestions": [],
+      "validated": true
+    },
+    "US07_rate_limit": {
+      "candidate_count": 5,
+      "candidates": [
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/items",
+          "reason": "No rate-limit headers in response"
+        },
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/items/{id}",
+          "reason": "No rate-limit headers in response"
+        },
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/items/changes",
+          "reason": "No rate-limit headers in response"
+        },
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/items/events",
+          "reason": "No rate-limit headers in response"
+        },
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/actuator/health",
+          "reason": "No rate-limit headers in response"
+        }
+      ],
+      "description": "A rate-limiting mechanism must be present.",
+      "id": "US07",
+      "label": "Rate Limiting",
+      "matched_count": 0,
+      "max_pts": 5,
+      "score": 0,
+      "suggestions": [
+        {
+          "action": "Add rate-limit response headers",
+          "how": "Option 1 — Spring Boot filter:\n  Add a HandlerInterceptor or OncePerRequestFilter that adds:\n    X-RateLimit-Limit: 100\n    X-RateLimit-Remaining: 97\n    X-RateLimit-Reset: 1620000000\n\nOption 2 — Use Bucket4j + Spring Boot Starter:\n  <dependency>com.bucket4j:bucket4j-spring-boot-starter</dependency>\n  Configure rate limits in application.yml per endpoint.\n\nOption 3 — Nginx:\n  limit_req_zone $binary_remote_addr zone=api:10m rate=10r/s;\n  location /api/ { limit_req zone=api burst=20; }\n  add_header X-RateLimit-Limit 100;",
+          "impact": "+5 pts — protects the API from abuse and signals limits to clients",
+          "priority": "medium",
+          "target": "ALL endpoints (server-level)"
+        }
+      ],
+      "validated": false
+    },
+    "range_206": {
+      "candidate_count": 5,
+      "candidates": [
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/items",
+          "reason": "No base_url — cannot test"
+        },
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/items/{id}",
+          "reason": "No base_url — cannot test"
+        },
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/items/changes",
+          "reason": "No base_url — cannot test"
+        },
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/items/events",
+          "reason": "No base_url — cannot test"
+        },
+        {
+          "matched": false,
+          "method": "GET",
+          "path": "/actuator/health",
+          "reason": "No base_url — cannot test"
+        }
+      ],
+      "description": "Support the Range header for large payloads.",
+      "id": "206",
+      "label": "Range / Partial Content",
+      "matched_count": 0,
+      "max_pts": 10,
+      "score": 0,
+      "suggestions": [
+        {
+          "action": "Support HTTP Range header for partial content (206)",
+          "how": "For JSON endpoints, Range/206 is rarely useful.\nFocus on the file download endpoint(s) instead.",
+          "impact": "+10 pts — enables resumable downloads and partial fetches",
+          "priority": "low",
+          "target": "GET /items"
+        },
+        {
+          "action": "Support HTTP Range header for partial content (206)",
+          "how": "For JSON endpoints, Range/206 is rarely useful.\nFocus on the file download endpoint(s) instead.",
+          "impact": "+10 pts — enables resumable downloads and partial fetches",
+          "priority": "low",
+          "target": "GET /items/{id}"
+        }
+      ],
+      "validated": false
+    }
+  },
+  "service_base_url": "",
+  "service_base_urls": [],
+  "timestamp": "<timestamp>"
+}

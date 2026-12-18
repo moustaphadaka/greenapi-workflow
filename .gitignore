@@ -6,3 +6,5 @@ __pycache__/
 /dist/
 /reports/greenapi/
 /spikes/
+
+greenapi/_season1/

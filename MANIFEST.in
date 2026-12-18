@@ -1,0 +1,7 @@
+include setup.py
+include greenapi.sh greenapi.cmd
+include scripts/green-api-auto-discover.py scripts/architecture_rules.py scripts/adr_rules.py scripts/generate-dashboard.py
+include dashboard/index.save.html
+include .spectral.yml green-score-threshold.json
+recursive-include templates/adr *.md
+recursive-include greenapi/resources *.json *.yaml *.html

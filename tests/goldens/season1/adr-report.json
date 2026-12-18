@@ -1,0 +1,359 @@
+{
+  "adr_dir": "<root>/tests/fixtures/adr-season1",
+  "results": [
+    {
+      "adr": "1",
+      "checks": [],
+      "file": "<root>/tests/fixtures/adr-season1/0001-adopt-green-api-score.md",
+      "green_rules": [],
+      "ok": true,
+      "skipped": false,
+      "status": "accepted",
+      "title": "Adopt the API Green Score framework"
+    },
+    {
+      "adr": "2",
+      "checks": [
+        {
+          "evidence": [
+            {
+              "kind": "hit",
+              "value": "GET /items"
+            },
+            {
+              "kind": "miss",
+              "value": "GET /items/changes (has: ['since'])"
+            },
+            {
+              "kind": "miss",
+              "value": "GET /items/events (has: ∅)"
+            },
+            {
+              "kind": "miss",
+              "value": "GET /actuator/health (has: ∅)"
+            }
+          ],
+          "kind": "has_pagination_params",
+          "ok": false,
+          "params": {
+            "params": [
+              "page",
+              "size"
+            ],
+            "path": "/**"
+          },
+          "reason": "3 endpoint(s) sans page+size"
+        },
+        {
+          "evidence": [
+            {
+              "kind": "miss",
+              "value": "GET /items (has: ['fields', 'page', 'size'])"
+            },
+            {
+              "kind": "miss",
+              "value": "GET /items/changes (has: ['since'])"
+            },
+            {
+              "kind": "miss",
+              "value": "GET /items/events (has: ∅)"
+            },
+            {
+              "kind": "miss",
+              "value": "GET /actuator/health (has: ∅)"
+            }
+          ],
+          "kind": "has_pagination_params",
+          "ok": false,
+          "params": {
+            "any_of": true,
+            "params": [
+              "limit",
+              "offset"
+            ],
+            "path": "/**"
+          },
+          "reason": "4 endpoint(s) sans limit|offset"
+        }
+      ],
+      "file": "<root>/tests/fixtures/adr-season1/0002-mandatory-pagination-de11.md",
+      "green_rules": [
+        "DE11"
+      ],
+      "ok": false,
+      "skipped": false,
+      "status": "accepted",
+      "title": "Mandatory pagination on collection endpoints (DE11)"
+    },
+    {
+      "adr": "3",
+      "checks": [
+        {
+          "evidence": [],
+          "kind": "response_header_present",
+          "ok": false,
+          "params": {
+            "header": "ETag",
+            "path": "/**"
+          },
+          "reason": "En-tête `etag` jamais observé"
+        },
+        {
+          "evidence": [
+            {
+              "kind": "spec",
+              "value": "GET /items/{id}"
+            }
+          ],
+          "kind": "endpoint_returns_status",
+          "ok": true,
+          "params": {
+            "path": "/**",
+            "status": 304
+          },
+          "reason": "1 endpoint(s) déclarent 304"
+        }
+      ],
+      "file": "<root>/tests/fixtures/adr-season1/0003-etag-caching-strategy.md",
+      "green_rules": [
+        "DE02",
+        "DE03"
+      ],
+      "ok": false,
+      "skipped": false,
+      "status": "accepted",
+      "title": "ETag caching strategy on GET single-resource (DE02/DE03)"
+    },
+    {
+      "adr": "4",
+      "checks": [
+        {
+          "evidence": [],
+          "kind": "response_header_present",
+          "ok": false,
+          "params": {
+            "header": "Content-Encoding",
+            "path": "/**",
+            "request_accept_encoding": "gzip"
+          },
+          "reason": "En-tête `content-encoding` jamais observé"
+        }
+      ],
+      "file": "<root>/tests/fixtures/adr-season1/0004-gzip-compression-middleware.md",
+      "green_rules": [
+        "DE01"
+      ],
+      "ok": false,
+      "skipped": false,
+      "status": "accepted",
+      "title": "Enable GZIP compression middleware (DE01)"
+    },
+    {
+      "adr": "5",
+      "checks": [
+        {
+          "evidence": [
+            {
+              "kind": "hit",
+              "value": "GET /items"
+            },
+            {
+              "kind": "miss",
+              "value": "GET /items/changes (has: ['since'])"
+            },
+            {
+              "kind": "miss",
+              "value": "GET /items/events (has: ∅)"
+            },
+            {
+              "kind": "miss",
+              "value": "GET /actuator/health (has: ∅)"
+            }
+          ],
+          "kind": "has_pagination_params",
+          "ok": false,
+          "params": {
+            "any_of": true,
+            "params": [
+              "fields"
+            ],
+            "path": "/**"
+          },
+          "reason": "3 endpoint(s) sans fields"
+        }
+      ],
+      "file": "<root>/tests/fixtures/adr-season1/0005-fields-filtering-de08.md",
+      "green_rules": [
+        "DE08"
+      ],
+      "ok": false,
+      "skipped": false,
+      "status": "accepted",
+      "title": "Field-filtering via ?fields query param (DE08)"
+    },
+    {
+      "adr": "6",
+      "checks": [
+        {
+          "evidence": [
+            {
+              "kind": "spec",
+              "value": "/actuator/health"
+            }
+          ],
+          "kind": "has_health_endpoint",
+          "ok": true,
+          "params": {
+            "paths": [
+              "/health",
+              "/actuator/health",
+              "/metrics",
+              "/actuator/prometheus",
+              "/q/metrics"
+            ]
+          },
+          "reason": "Endpoints détectés: ['/actuator/health']"
+        }
+      ],
+      "file": "<root>/tests/fixtures/adr-season1/0006-observability-endpoints.md",
+      "green_rules": [
+        "LO01",
+        "AR05"
+      ],
+      "ok": true,
+      "skipped": false,
+      "status": "accepted",
+      "title": "Expose /health and /metrics observability endpoints (LO01)"
+    },
+    {
+      "adr": "7",
+      "checks": [
+        {
+          "evidence": [
+            {
+              "kind": "spec",
+              "value": "GET /items/events (text/event-stream)"
+            }
+          ],
+          "kind": "sse_endpoint",
+          "ok": true,
+          "params": {
+            "content_type": "text/event-stream",
+            "path": "/**/events"
+          },
+          "reason": "1 SSE déclaré(s) (runtime non testé)"
+        },
+        {
+          "evidence": [],
+          "kind": "absent_query_param",
+          "ok": true,
+          "params": {
+            "param": "poll",
+            "path": "/**/changes"
+          },
+          "reason": "Param `poll` absent (OK)"
+        }
+      ],
+      "file": "<root>/tests/fixtures/adr-season1/0007-events-over-polling-ar01.md",
+      "green_rules": [
+        "AR01",
+        "DE06"
+      ],
+      "ok": true,
+      "skipped": false,
+      "status": "accepted",
+      "title": "Prefer events (SSE / AsyncAPI) over polling (AR01)"
+    },
+    {
+      "adr": "8",
+      "checks": [
+        {
+          "evidence": [
+            {
+              "kind": "spec",
+              "value": "servers: None"
+            }
+          ],
+          "kind": "openapi_field",
+          "ok": false,
+          "params": {
+            "expected_min_count": 2,
+            "path": "servers"
+          },
+          "reason": "servers count=0 (attendu >= 2)"
+        },
+        {
+          "evidence": [],
+          "kind": "cdn_header_present",
+          "ok": false,
+          "params": {
+            "headers": [
+              "cf-ray",
+              "x-amz-cf-id",
+              "x-azure-ref",
+              "x-served-by",
+              "x-akamai-request-id"
+            ]
+          },
+          "reason": "Aucun des en-têtes CDN ['cf-ray', 'x-amz-cf-id', 'x-azure-ref', 'x-served-by', 'x-akamai-request-id'] observé"
+        }
+      ],
+      "file": "<root>/tests/fixtures/adr-season1/0008-multi-region-runtime-ar02.md",
+      "green_rules": [
+        "AR02"
+      ],
+      "ok": false,
+      "skipped": false,
+      "status": "accepted",
+      "title": "Deploy runtime in ≥ 2 regions close to consumers (AR02)"
+    },
+    {
+      "adr": "9",
+      "checks": [
+        {
+          "evidence": [],
+          "kind": "iac_signal",
+          "ok": false,
+          "params": {
+            "any_of": [
+              "hpa",
+              "keda",
+              "terraform-autoscale",
+              "bicep-autoscale",
+              "serverless-config",
+              "faas-deps"
+            ],
+            "signal": "hpa"
+          },
+          "reason": "Aucun signal parmi ['hpa', 'keda', 'terraform-autoscale', 'bicep-autoscale', 'serverless-config', 'faas-deps'] (scanné: ∅)"
+        }
+      ],
+      "file": "<root>/tests/fixtures/adr-season1/0009-autoscaling-ar04.md",
+      "green_rules": [
+        "AR04"
+      ],
+      "ok": false,
+      "skipped": false,
+      "status": "accepted",
+      "title": "Auto-scaling and serverless where applicable (AR04)"
+    },
+    {
+      "adr": "10",
+      "checks": [],
+      "file": "<root>/tests/fixtures/adr-season1/0010-adr-ci-gate.md",
+      "green_rules": [],
+      "ok": true,
+      "skipped": false,
+      "status": "accepted",
+      "title": "ADR gate — every architecture decision is verified in CI"
+    }
+  ],
+  "summary": {
+    "accepted": 10,
+    "failed": 6,
+    "passed": 4,
+    "score_pct": 40.0,
+    "skipped": 0,
+    "total": 10
+  }
+}

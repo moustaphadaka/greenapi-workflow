@@ -1,0 +1,31 @@
+# OpenTelemetry Collector configuration used by greenapi (P04-T04).
+# Inside the run-scoped container the receiver listens on all container
+# interfaces; the container runtime publishes the port on 127.0.0.1 only
+# (NFR-008). Traces are written as OTLP JSON Lines to the mounted folder.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+      grpc:
+        endpoint: 0.0.0.0:4317
+processors:
+  batch:
+    timeout: 200ms
+exporters:
+  file:
+    path: /data/traces.jsonl
+    flush_interval: 200ms
+    rotation:
+      max_megabytes: 50
+      max_days: 1
+      max_backups: 5
+service:
+  telemetry:
+    logs:
+      level: warn
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [file]

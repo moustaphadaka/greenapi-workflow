@@ -19,4 +19,4 @@ greenapi = "greenapi.cli:main"
 include = ["greenapi*"]
 
 [tool.setuptools.package-data]
-"greenapi.resources" = ["*.json"]
+"greenapi.resources" = ["*.json", "*.yaml", "*.html"]

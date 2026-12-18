@@ -1,0 +1,78 @@
+openapi: 3.0.3
+info:
+  title: Pricing API
+  version: 1.0.0
+  description: Synthetic pricing dependency used by greenapi tests.
+paths:
+  /tarifs/{productId}:
+    get:
+      operationId: getTarif
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          schema:
+            type: string
+          examples:
+            P-001:
+              value: P-001
+            P-002:
+              value: P-002
+      responses:
+        "200":
+          description: The price of one product.
+          headers:
+            ETag:
+              schema:
+                type: string
+              examples:
+                P-001:
+                  value: '"tarif-p001-v1"'
+                P-002:
+                  value: '"tarif-p002-v1"'
+          content:
+            application/json:
+              schema:
+                $ref: "schemas/price.yaml#/Price"
+              examples:
+                P-001:
+                  value:
+                    productId: P-001
+                    amount: 120.5
+                    currency: EUR
+                P-002:
+                  value:
+                    productId: P-002
+                    amount: 80
+                    currency: EUR
+  /tarifs/batch:
+    post:
+      operationId: getTarifsBatch
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: string
+            examples:
+              batch:
+                value: [P-001, P-002]
+      responses:
+        "200":
+          description: Prices of several products.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "schemas/price.yaml#/Price"
+              examples:
+                batch:
+                  value:
+                    - productId: P-001
+                      amount: 120.5
+                      currency: EUR
+                    - productId: P-002
+                      amount: 80
+                      currency: EUR

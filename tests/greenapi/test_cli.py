@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -12,12 +13,14 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class CliTests(unittest.TestCase):
     def run_cli(self, *args: str, cwd: Path = ROOT) -> subprocess.CompletedProcess[str]:
+        env = {**os.environ, "PYTHONPATH": str(ROOT)}
         return subprocess.run(
             [sys.executable, "-m", "greenapi", *args],
             cwd=cwd,
             check=False,
             capture_output=True,
             text=True,
+            env=env,
         )
 
     def test_version_command(self) -> None:

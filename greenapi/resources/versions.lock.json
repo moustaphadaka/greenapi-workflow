@@ -1,0 +1,45 @@
+{
+  "schema": "greenapi.versions-lock/v1",
+  "recorded": "2026-12-18",
+  "status": "candidate pins read from the registries on 2026-12-18; the P01 feasibility spike must confirm each one (verified_by_spike) before the CFP wording and the release depend on it",
+  "images": {
+    "microcks": {
+      "image": "quay.io/microcks/microcks-uber",
+      "tag": "1.16.0-native",
+      "digest": "sha256:fb2eddd6cf566737c5e7cc816c956e8cd1e4a0c2112d864b897e4e64e0598561",
+      "memory_limit": "1g",
+      "verified_by_spike": false
+    },
+    "collector": {
+      "image": "otel/opentelemetry-collector-contrib",
+      "tag": "0.167.0",
+      "digest": "sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0",
+      "memory_limit": "256m",
+      "note": "the contrib distribution ships the file exporter (alpha)",
+      "verified_by_spike": false
+    },
+    "secrets_scanner": {
+      "image": "zricethezav/gitleaks",
+      "tag": "v8.30.1",
+      "digest": "sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f",
+      "verified_by_spike": false
+    },
+    "python_base": {
+      "image": "python",
+      "tag": "3.12-slim",
+      "digest": "sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016",
+      "verified_by_spike": false
+    }
+  },
+  "java_agent": {
+    "name": "opentelemetry-javaagent",
+    "version": "2.34.0",
+    "url": "https://repo1.maven.org/maven2/io/opentelemetry/javaagent/opentelemetry-javaagent/2.34.0/opentelemetry-javaagent-2.34.0.jar",
+    "sha256": "da44154cea128257779c8a782b9651fd7c0c6aa177cd3810f9a867ac8509555d",
+    "verified_by_spike": false
+  },
+  "spectral": {
+    "package": "@stoplight/spectral-cli",
+    "version": "6.17.1"
+  }
+}

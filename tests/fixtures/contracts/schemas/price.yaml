@@ -1,0 +1,12 @@
+Price:
+  type: object
+  properties:
+    productId:
+      type: string
+    amount:
+      type: number
+    currency:
+      $ref: "#/Currency"
+Currency:
+  type: string
+  enum: [EUR, USD]

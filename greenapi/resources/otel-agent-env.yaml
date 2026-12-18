@@ -1,0 +1,18 @@
+# Environment given to the observed JVM (P04-T04, P04-T05). Values in braces
+# are filled by greenapi: {agent_jar}, {endpoint}, {service}, {run_id}.
+# Header capture variables are experimental in the OpenTelemetry Java agent.
+JAVA_TOOL_OPTIONS: "-javaagent:{agent_jar}"
+OTEL_SERVICE_NAME: "{service}"
+OTEL_RESOURCE_ATTRIBUTES: "greenapi.run={run_id}"
+OTEL_TRACES_EXPORTER: otlp
+OTEL_METRICS_EXPORTER: none
+OTEL_LOGS_EXPORTER: none
+OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+OTEL_EXPORTER_OTLP_ENDPOINT: "{endpoint}"
+OTEL_TRACES_SAMPLER: always_on
+OTEL_PROPAGATORS: tracecontext,baggage
+OTEL_BSP_SCHEDULE_DELAY: "200"
+OTEL_INSTRUMENTATION_HTTP_SERVER_CAPTURE_REQUEST_HEADERS: x-greenapi-journey,x-greenapi-step,x-greenapi-run
+OTEL_INSTRUMENTATION_HTTP_SERVER_CAPTURE_RESPONSE_HEADERS: content-length,content-encoding,etag
+OTEL_INSTRUMENTATION_HTTP_CLIENT_CAPTURE_REQUEST_HEADERS: if-none-match,accept-encoding
+OTEL_INSTRUMENTATION_HTTP_CLIENT_CAPTURE_RESPONSE_HEADERS: content-length,content-encoding,etag

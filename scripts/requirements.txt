@@ -1,0 +1,2 @@
+# Dependency for parsing YAML OpenAPI specifications.
+pyyaml>=6.0

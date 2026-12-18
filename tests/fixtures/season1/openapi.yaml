@@ -1,0 +1,75 @@
+openapi: 3.0.3
+info:
+  title: Season-1 golden fixture API
+  version: 1.0.0
+  description: Synthetic API used only by the season-1 golden tests.
+paths:
+  /items:
+    get:
+      operationId: listItems
+      parameters:
+        - {name: page, in: query, schema: {type: integer, default: 0}}
+        - {name: size, in: query, schema: {type: integer, default: 20}}
+        - {name: fields, in: query, schema: {type: string}}
+      responses:
+        "200":
+          description: A page of items
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/Item"}
+  /items/{id}:
+    get:
+      operationId: getItem
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}, example: "I-1"}
+        - {name: fields, in: query, schema: {type: string}}
+      responses:
+        "200":
+          description: One item
+          headers:
+            ETag: {schema: {type: string}}
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Item"}
+        "304":
+          description: Not modified
+  /items/changes:
+    get:
+      operationId: itemChanges
+      parameters:
+        - {name: since, in: query, required: true, schema: {type: string}, example: "2026-01-01T00:00:00Z"}
+      responses:
+        "200":
+          description: Changed items
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/Item"}
+  /items/events:
+    get:
+      operationId: itemEvents
+      responses:
+        "200":
+          description: Item events
+          content:
+            text/event-stream:
+              schema: {type: string}
+  /actuator/health:
+    get:
+      operationId: health
+      responses:
+        "200":
+          description: Health
+          content:
+            application/json:
+              schema: {type: object}
+components:
+  schemas:
+    Item:
+      type: object
+      properties:
+        id: {type: string, example: "I-1"}
+        title: {type: string, example: "Item one"}
