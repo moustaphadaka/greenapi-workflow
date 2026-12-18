@@ -1,0 +1,3 @@
+# Arazzo lint used by greenapi (P05-T04). Findings are warnings only and
+# never change an exit code. The season-1 ruleset .spectral.yml is unchanged.
+extends: ["spectral:arazzo"]
