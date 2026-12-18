@@ -216,7 +216,7 @@ class ModelStage:
             if not entries:
                 problems.append(f"{journey_id}: no recording to model (run the record stage)")
                 continue
-            source_url = relative(target_openapi, folder) if target_openapi and "://" not in str(target_openapi) else target_openapi
+            source_url = _source_url(target_openapi, run_dir, folder)
             generated = generate_workflow(
                 entries,
                 journey=journey_id,
@@ -266,16 +266,62 @@ class ModelStage:
         return StageResult("ok", message, next_command=next_command(self.name, run_dir))
 
 
+def _external_references(value: Any) -> bool:
+    if isinstance(value, Mapping):
+        reference = value.get("$ref")
+        if isinstance(reference, str) and not reference.startswith("#"):
+            return True
+        return any(_external_references(child) for child in value.values())
+    if isinstance(value, list):
+        return any(_external_references(child) for child in value)
+    return False
+
+
+def run_local_copy(source: Path, run_dir: Path) -> Path | None:
+    """A copy of a single-file API description in the run's ``contracts/`` folder.
+
+    The Arazzo then names ``../contracts/<file>``, so a run folder (CI artefact,
+    fallback run) is self-contained and never reveals the local directory
+    layout. A description with external ``$ref`` stays where it is.
+    """
+
+    try:
+        if not source.is_file() or _external_references(load_document(source)):
+            return None
+        content = source.read_bytes()
+    except (OSError, InputError, ValueError):
+        return None
+    contracts = run_dir / "contracts"
+    contracts.mkdir(parents=True, exist_ok=True)
+    destination = contracts / source.name
+    if destination.exists() and destination.read_bytes() != content:
+        destination = contracts / f"source-{source.name}"
+    destination.write_bytes(content)
+    return destination
+
+
+def _source_url(target_openapi: Any, run_dir: Path, folder: Path) -> str | None:
+    if not target_openapi:
+        return None
+    if "://" in str(target_openapi):
+        return str(target_openapi)
+    copy = run_local_copy(Path(target_openapi), run_dir)
+    return relative(copy or Path(target_openapi), folder)
+
+
 def _copy_arazzo(source: Path, destination: Path) -> None:
-    """Copy a provided Arazzo; relative source URLs are rewritten to stay valid."""
+    """Copy a provided Arazzo; relative source URLs point to run-local copies, or stay valid."""
 
     if not source.is_file():
         raise InputError(f"The Arazzo file {source} does not exist.", fix="Fix journeys[].arazzo.")
     data = load_document(source)
+    run_dir = destination.parent.parent
     for description in data.get("sourceDescriptions") or []:
         url = str(description.get("url") or "")
         if url and "://" not in url:
-            description["url"] = relative(source.parent / url, destination.parent)
+            original = source.parent / url
+            copy = run_local_copy(original, run_dir) if description.get("type", "openapi") == "openapi" else None
+            description["url"] = relative(copy or original, destination.parent)
     destination.parent.mkdir(parents=True, exist_ok=True)
     if source.suffix.lower() == ".json":
         shutil.copyfile(source, destination.with_suffix(".source.json"))

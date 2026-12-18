@@ -8,3 +8,6 @@ __pycache__/
 /spikes/
 
 greenapi/_season1/
+
+# Demo orchestrator build output (P11-T01)
+samples/journey-demo/orchestrator/target/

@@ -114,10 +114,12 @@ class FakeMicrocks:
                     if not isinstance(operation, dict):
                         continue
                     regex, names = _template_regex(path)
+                    parameters = [*((item or {}).get("parameters") or []), *(operation.get("parameters") or [])]
+                    query_names = [str(p.get("name")) for p in parameters if isinstance(p, dict) and p.get("in") == "query"]
                     examples = self._openapi_examples(operation, (item or {}).get("parameters") or [])
                     delay_ms = float(((operation.get("x-microcks-operation") or {}).get("delay")) or 0)
                     operations.append({"method": method.upper(), "path": path, "regex": regex, "names": names,
-                                       "examples": examples, "delay_ms": delay_ms})
+                                       "query_names": query_names, "examples": examples, "delay_ms": delay_ms})
                     service["operations"].append({"name": f"{method.upper()} {path}", "method": method.upper()})
             self.services[service_id] = service
             self.operations[service_id] = operations
@@ -267,7 +269,16 @@ class FakeMicrocks:
                 continue
             values = {**dict(zip(operation["names"], (unquote(g) for g in match.groups()))), **dict(parse_qsl(query))}
             chosen = None
-            for example in operation["examples"].values():
+            # URI_ELEMENTS dispatching: path parameters and the declared query parameters must all match.
+            declared = [*operation["names"], *operation.get("query_names", [])]
+            criteria = {k: v for k, v in values.items() if k in declared}
+            if operation.get("query_names"):
+                for example in operation["examples"].values():
+                    params = {k: v for k, v in example["params"].items() if k in declared}
+                    if params and params == criteria:
+                        chosen = example
+                        break
+            for example in operation["examples"].values() if chosen is None else ():
                 params = {k: v for k, v in example["params"].items() if k in operation["names"]}
                 if params and all(values.get(k) == v for k, v in params.items()):
                     chosen = example

@@ -35,6 +35,34 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(config.values["report"]["keep_runs"], 7)
         self.assertEqual(config.origins["report.keep_runs"], "--set")
 
+    def test_override_keys_keep_the_case_of_user_maps(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            config_path = Path(temporary_directory) / "greenapi.yaml"
+            config_path.write_text(
+                "version: 1\njourneys:\n  - id: getQuote\nbudgets:\n  getQuote:\n    max_calls: 10\n",
+                encoding="utf-8",
+            )
+            config = load_config(
+                config_path,
+                environment={
+                    "GREENAPI_BUDGETS__GETQUOTE__MAX_WIRE_KB": "100",
+                    "GREENAPI_TARGET__START__ENV__QUOTE_VARIANT": "optimise",
+                    "GREENAPI_SERVICES__PORTS__CLIENTS": "18601",
+                },
+                set_values=[
+                    "budgets.getQuote.max_calls=5",
+                    "TARGET.START.ENV.SERVER_PORT='8095'",
+                    "Report.Lang=en",
+                ],
+            )
+        budgets = config.values["budgets"]
+        self.assertEqual(budgets, {"getQuote": {"max_calls": 5, "max_wire_kb": 100}})
+        self.assertEqual(config.values["target"]["start"]["env"], {"QUOTE_VARIANT": "optimise", "SERVER_PORT": "8095"})
+        self.assertEqual(config.values["services"]["ports"], {"clients": 18601})
+        self.assertEqual(config.values["report"]["lang"], "en")
+        self.assertEqual(config.origins["target.start.env.SERVER_PORT"], "--set")
+        self.assertEqual(config.origins["budgets.getQuote.max_wire_kb"], "environment:GREENAPI_BUDGETS__GETQUOTE__MAX_WIRE_KB")
+
     def test_profile_defaults_and_profile_override(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             config_path = Path(temporary_directory) / "greenapi.yaml"

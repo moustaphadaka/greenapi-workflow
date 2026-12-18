@@ -91,6 +91,7 @@ paths:
       summary: Statut du devis (le client de base l'interroge en boucle)
       parameters:
         - $ref: "#/components/parameters/devisId"
+        - $ref: "#/components/parameters/fields"
       responses:
         "200":
           description: Statut
@@ -133,6 +134,7 @@ paths:
       summary: Flux d'événements du devis (Server-Sent Events, AR01)
       parameters:
         - $ref: "#/components/parameters/devisId"
+        - $ref: "#/components/parameters/fields"
       responses:
         "200":
           description: Événements jusqu'à "PRET"
@@ -147,6 +149,12 @@ components:
       required: true
       schema: {type: string}
       example: D-DEMO
+    fields:
+      name: fields
+      in: query
+      description: Champs à retourner, séparés par des virgules (DE08).
+      schema: {type: string}
+      example: statut
   schemas:
     DemandeDevis:
       type: object

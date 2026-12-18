@@ -5,8 +5,11 @@
 #
 # Cible par défaut : l'orchestrateur Spring Boot (orchestrator/, Java 17), à
 # construire une fois avec `mvn -q -f orchestrator/pom.xml package`.
-# Sans JDK, le jumeau Python joue le même parcours :
+# Sans JDK, le jumeau Python joue le même parcours ; `greenapi demo` le choisit
+# tout seul quand le jar ou le JDK manque (ou `greenapi demo --twin`) :
 #   greenapi run --profile demo --set target.start.command="python twin/quote_twin.py --port 8095" --set target.java_agent=false
+# Coupes minutées des talks : `greenapi demo --cut conf|tia|lab` (fiches de
+# conduite dans cue-sheets/).
 version: 1
 profile: demo
 project:

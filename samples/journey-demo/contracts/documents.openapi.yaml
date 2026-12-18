@@ -22,9 +22,20 @@ paths:
         examples:
           DOS-4242:
             value: DOS-4242
+          DOS-4242-fields:
+            value: DOS-4242
+      - name: fields
+        in: query
+        required: false
+        description: Champs à retourner, séparés par des virgules (DE08).
+        schema:
+          type: string
+        examples:
+          DOS-4242-fields:
+            value: statut,niveauRisque,bonusMalus
       responses:
         '200':
-          description: Dossier et pièces
+          description: Dossier et pièces (ou les seuls champs demandés)
           headers:
             ETag:
               schema:
@@ -32,11 +43,15 @@ paths:
               examples:
                 DOS-4242:
                   value: '"dossier-DOS-4242-v12"'
+                DOS-4242-fields:
+                  value: '"dossier-DOS-4242-v12-fields"'
             Cache-Control:
               schema:
                 type: string
               examples:
                 DOS-4242:
+                  value: max-age=120
+                DOS-4242-fields:
                   value: max-age=120
           content:
             application/json:
@@ -1392,6 +1407,11 @@ paths:
                       taille: 2316
                       empreinte: a76823e70430deefa3775d45759e854191a4e261542a478205dd819a0a5ee888
                       contenu: Prime valeur sinistre echeance prelevement quittance sante contrat declaration expertise echeance exclusion. Habitation territoire declaration beneficiaire indemnisation estimation resiliation sante conditions habitation assure assure. Resiliation mandat conditions prelevement conditions habitation estimation conditions bonus option territoire valeur. Releve beneficiaire resiliation echeance habitation resiliation valeur assure plafond attestation prelevement garantie. Declaration sante dossier declaration plafond beneficiaire conditions resiliation dossier expertise option cotisation. Piece sinistre quittance prime garantie mandat franchise justificatif particulieres piece habitation exclusion. Vehicule attestation malus dossier territoire sinistre territoire contrat particulieres declaration estimation quittance.
+                DOS-4242-fields:
+                  value:
+                    statut: ACTIF
+                    niveauRisque: MODERE
+                    bonusMalus: 0.85
         '404':
           description: Dossier inconnu
 components:
@@ -1399,7 +1419,6 @@ components:
     Dossier:
       type: object
       required:
-      - dossierId
       - statut
       properties:
         dossierId:

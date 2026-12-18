@@ -180,24 +180,73 @@ def _apply_set(
         value = yaml.safe_load(raw_value)
     except yaml.YAMLError as error:
         raise ConfigError(f"Invalid value in --set {expression!r}: {error}") from error
-    normalized_path = ".".join(part.lower() for part in path.split("."))
+    normalized_path = resolve_key_path(target, path.split("."), from_environment=False)
     _set_path(target, normalized_path, value)
     _set_origin(origins, normalized_path, value, "--set")
 
 
+def _schema() -> dict[str, Any]:
+    global _SCHEMA_CACHE
+    if _SCHEMA_CACHE is None:
+        _SCHEMA_CACHE = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    return _SCHEMA_CACHE
+
+
+_SCHEMA_CACHE: dict[str, Any] | None = None
+
+
+def resolve_key_path(values: Mapping[str, Any], segments: Sequence[str], *, from_environment: bool) -> str:
+    """The dotted path of an override, with the case of each key decided by the schema.
+
+    Keys the schema defines are lower case; a key that already exists keeps its
+    case (``budgets.getQuote``); other keys of a user map are kept as written
+    (``target.start.env.SERVER_PORT``), except that a name from an environment
+    variable is lowered unless the map holds strings (environment maps).
+    """
+
+    schema: Any = _schema()
+    current: Any = values
+    resolved = []
+    for segment in segments:
+        if not segment:
+            raise ConfigError(f"Invalid configuration path: {'.'.join(segments)!r}")
+        properties = schema.get("properties") if isinstance(schema, Mapping) else None
+        additional = schema.get("additionalProperties") if isinstance(schema, Mapping) else None
+        existing = None
+        if isinstance(current, Mapping):
+            existing = next((key for key in current if str(key).lower() == segment.lower()), None)
+        if properties and segment.lower() in properties:
+            name = segment.lower()
+        elif existing is not None:
+            name = str(existing)
+        elif from_environment and not (isinstance(additional, Mapping) and additional.get("type") == "string"):
+            name = segment.lower()
+        else:
+            name = segment
+        resolved.append(name)
+        if properties and name in properties:
+            schema = properties[name]
+        elif isinstance(additional, Mapping):
+            schema = additional
+        else:
+            schema = {}
+        current = current.get(name) if isinstance(current, Mapping) else None
+    return ".".join(resolved)
+
+
 def _environment_overrides(
     environment: Mapping[str, str],
-) -> list[tuple[str, str, Any]]:
-    overrides: list[tuple[str, str, Any]] = []
+) -> list[tuple[list[str], str, Any]]:
+    overrides: list[tuple[list[str], str, Any]] = []
     for name, raw_value in sorted(environment.items()):
         if not name.startswith(ENV_PREFIX) or "__" not in name:
             continue
-        path = ".".join(part.lower() for part in name[len(ENV_PREFIX) :].split("__"))
+        segments = name[len(ENV_PREFIX) :].split("__")
         try:
             value = yaml.safe_load(raw_value)
         except yaml.YAMLError as error:
             raise ConfigError(f"Invalid value in environment variable {name}: {error}") from error
-        overrides.append((path, name, value))
+        overrides.append((segments, name, value))
     return overrides
 
 
@@ -218,7 +267,7 @@ def _resolve_paths(value: Any, base: Path, key: str | None = None) -> Any:
         return {name: _resolve_paths(child, base, name) for name, child in value.items()}
     if isinstance(value, list):
         return [_resolve_paths(child, base, key) for child in value]
-    if key in PATH_KEYS and isinstance(value, str):
+    if key in PATH_KEYS and isinstance(value, str) and "://" not in value:
         path = Path(value).expanduser()
         return str(path if path.is_absolute() else (base / path).resolve())
     return value
@@ -261,9 +310,10 @@ def load_config(
     if profile is not None:
         origins["profile"] = "--profile"
 
-    for dotted_path, name, value in _environment_overrides(
+    for segments, name, value in _environment_overrides(
         os.environ if environment is None else environment
     ):
+        dotted_path = resolve_key_path(values, segments, from_environment=True)
         _set_path(values, dotted_path, value)
         _set_origin(origins, dotted_path, value, f"environment:{name}")
     for expression in set_values:

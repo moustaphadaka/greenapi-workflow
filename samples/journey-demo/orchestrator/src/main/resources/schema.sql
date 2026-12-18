@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS produit (
+    id VARCHAR(32) PRIMARY KEY,
+    libelle VARCHAR(128) NOT NULL
+);

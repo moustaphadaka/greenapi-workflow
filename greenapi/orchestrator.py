@@ -49,6 +49,8 @@ class RunOptions:
     open_report: bool | None = None
     single_stage: str | None = None
     preflight: bool = True
+    # Called after each stage, services still running: greenapi demo pauses there for the speaker.
+    after_stage: Callable[[str, StageResult], None] | None = None
 
 
 def build_registry(config: LoadedConfig) -> Registry:
@@ -167,6 +169,8 @@ def execute(
             run.save_draft(report, observers=runtime.observers)
         except RunStoreError as error:
             _say(err, f"  (draft report not saved: {error})")
+        if options.after_stage is not None:
+            options.after_stage(name, result)
 
     try:
         notice = lock.acquire()

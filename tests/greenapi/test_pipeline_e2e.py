@@ -16,6 +16,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import yaml
+
 from greenapi.config import load_config
 from greenapi.orchestrator import RunOptions, execute
 from greenapi.ports import free_port
@@ -24,6 +26,21 @@ from tests.greenapi.fake_microcks import FakeMicrocks
 
 ROOT = Path(__file__).resolve().parents[2]
 DEMO = ROOT / "samples" / "journey-demo"
+GOLDEN_ARAZZO = DEMO / "golden" / "getQuote.arazzo.yaml"
+
+
+def without_timings(document: dict) -> dict:
+    """The generated Arazzo with its timing-derived fields (already rounded to 100 ms) masked."""
+
+    for workflow in document.get("workflows") or []:
+        for step in workflow.get("steps") or []:
+            repeat = step.get("x-greenapi-repeat")
+            if isinstance(repeat, dict) and "interval_ms" in repeat:
+                repeat["interval_ms"] = "<interval>"
+            for action in step.get("onFailure") or []:
+                if "retryAfter" in action:
+                    action["retryAfter"] = "<interval>"
+    return document
 
 
 def quoted(text: str) -> str:
@@ -106,6 +123,16 @@ class DemoPipelineTests(unittest.TestCase):
         self.assertLess(simulation["delta"]["wire_bytes"], 0)
         self.assertEqual(report["microcks"]["cross_check"], "match")
         self.assertIn("Verdict: failed (exit 3)", out)
+        # P11-T02 golden: the generated Arazzo, self-contained in the run folder.
+        generated = run_dir / "arazzo" / "getQuote.arazzo.yaml"
+        document = yaml.safe_load(generated.read_text(encoding="utf-8"))
+        self.assertEqual(document["sourceDescriptions"][0]["url"], "../contracts/devis.openapi.yaml")
+        self.assertTrue((run_dir / "contracts" / "devis.openapi.yaml").is_file())
+        if os.environ.get("GREENAPI_UPDATE_GOLDENS") == "1":
+            GOLDEN_ARAZZO.write_text(generated.read_text(encoding="utf-8"), encoding="utf-8")
+        golden = yaml.safe_load(GOLDEN_ARAZZO.read_text(encoding="utf-8"))
+        self.assertEqual(without_timings(document), without_timings(golden),
+                         "the generated Arazzo changed: review it, then refresh with GREENAPI_UPDATE_GOLDENS=1")
 
 
 if __name__ == "__main__":

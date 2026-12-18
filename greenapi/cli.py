@@ -124,7 +124,9 @@ def _parser() -> argparse.ArgumentParser:
     for stage_name in STAGE_ORDER:
         commands.add_parser(stage_name, help=f"run the {stage_name} stage")
 
-    commands.add_parser("init", help="create a starter configuration")
+    init = commands.add_parser("init", help="write a greenapi.yaml for an existing API")
+    init.add_argument("--dir", type=Path, default=Path("."), help="project folder to inspect (default: current folder)")
+    init.add_argument("--force", action="store_true", help="replace an existing configuration file")
     doctor = commands.add_parser("doctor", help="check the local environment")
     doctor.add_argument("--lab", action="store_true")
     clean = commands.add_parser("clean", help="delete raw recordings and traces kept by earlier runs")
@@ -138,10 +140,14 @@ def _parser() -> argparse.ArgumentParser:
     prefetch.add_argument("--skip-images", action="store_true", help="leave the container images out")
     prefetch.add_argument("--skip-wheels", action="store_true", help="do not download wheels")
 
-    demo = commands.add_parser("demo", help="run a guided demo")
-    demo.add_argument("--cut", choices=("conf", "tia", "lab"))
-    demo.add_argument("--from", dest="from_stage")
-    demo.add_argument("--fallback", action="store_true")
+    demo = commands.add_parser("demo", help="play the bundled demo journey with the talks' cuts")
+    demo.add_argument("--cut", choices=("conf", "tia", "lab"), default="conf", help="talk cut (default: conf)")
+    demo.add_argument("--from", dest="from_stage", choices=STAGE_ORDER, help="continue the latest demo run at this stage")
+    demo.add_argument("--fallback", action="store_true", help="show the pre-generated runs of the cut, labelled as such")
+    demo.add_argument("--make-fallback", action="store_true", help="produce the pre-generated runs of the cut")
+    demo.add_argument("--lab-duration", choices=("3h", "2h"), default="3h", help="Lab variant (2h drops step 6)")
+    demo.add_argument("--twin", action="store_true", help="use the Python twin instead of the Spring Boot orchestrator")
+    demo.add_argument("--cue-sheet", action="store_true", help="print the cut's cue sheet (Markdown) and exit")
     report = commands.add_parser("report", help="render the dashboard and summary of a run again")
     report.add_argument("run_folder", nargs="?", type=Path, metavar="RUN_DIR", help="run folder (default: the latest run)")
     report.add_argument("--open", action="store_true", help="open the dashboard in a browser")
@@ -362,6 +368,93 @@ def _serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _demo(args: argparse.Namespace) -> int:
+    from greenapi.demo import DemoSettings, cue_sheet, install_fallback, make_fallback, play
+    from greenapi.errors import GreenapiError
+    from greenapi.observers.containers import user_cache_dir
+
+    if args.cue_sheet:
+        sys.stdout.write(cue_sheet(args.cut))
+        return 0
+    config_path = args.config if args.config != DEFAULT_CONFIG else demo_config_path()
+    settings = DemoSettings(
+        config_path=Path(config_path).resolve(),
+        profile=args.profile or "demo",
+        set_values=args.set_values,
+        lang=args.lang,
+        twin=True if args.twin else None,
+    )
+    interactive = not args.non_interactive and sys.stdin.isatty()
+    try:
+        if args.fallback:
+            config = load_config(settings.config_path, profile=settings.profile, set_values=list(settings.set_values))
+            root = args.run_dir or Path(config.values["report"]["dir"])
+            installed = install_fallback(args.cut, settings.config_path.parent, root,
+                                         lang=args.lang or config.values["report"].get("lang"),
+                                         extra_roots=[user_cache_dir() / "files"])
+            for folder in installed:
+                print(f"Pre-generated run (rapport pré-généré): {folder / 'dashboard.html'}")
+            if installed and interactive and not args.no_open:
+                import webbrowser
+
+                webbrowser.open((installed[0] / "dashboard.html").resolve().as_uri())
+            return 0
+        if args.make_fallback:
+            make_fallback(args.cut, settings, lab_duration=args.lab_duration)
+            return 0
+        return play(args.cut, settings, from_stage=args.from_stage, lab_duration=args.lab_duration,
+                    interactive=interactive, run_root=args.run_dir)
+    except ConfigError as error:
+        print(str(error), file=sys.stderr)
+        return EXIT_INVALID_INPUT
+    except GreenapiError as error:
+        print(error.describe(), file=sys.stderr)
+        return error.exit_code
+
+
+def _init(args: argparse.Namespace) -> int:
+    from greenapi.doctor import overall, render
+    from greenapi.errors import GreenapiError
+    from greenapi.scaffold import doctor_results, initialise, iter_env_lines
+
+    output = args.config if args.config != DEFAULT_CONFIG else Path(args.dir) / DEFAULT_CONFIG
+    try:
+        result = initialise(args.dir, output, force=args.force)
+    except GreenapiError as error:
+        print(error.describe(), file=sys.stderr)
+        return error.exit_code
+    results = doctor_results(result.path)
+    if args.json:
+        status, code = overall(results)
+        print(json.dumps({
+            "config": str(result.path),
+            "findings": result.findings,
+            "notes": result.detection.notes,
+            "environment": dict(sorted(result.environment.items())),
+            "doctor": {"status": status, "exit_code": code, "checks": [item.to_json() for item in results]},
+        }, indent=2, ensure_ascii=False))
+        return 0
+    print(f"Wrote {result.path}")
+    for finding in result.findings:
+        print(f"  found: {finding}")
+    for note in result.detection.notes:
+        print(f"  note: {note}")
+    if result.environment:
+        start = (result.config.get("target") or {}).get("start") or {}
+        if start.get("command"):
+            print("greenapi sets these variables when it starts your API; set them yourself if you start it:")
+        else:
+            print("Start your API with these variables, then run greenapi:")
+        for shell, lines in iter_env_lines(result.environment):
+            print(f"  {shell}:")
+            for line in lines:
+                print(f"    {line}")
+    print("Checks (greenapi doctor):")
+    print(render(results))
+    print("Next: review the TODO comments, then run 'greenapi run'.")
+    return 0
+
+
 def _source_root() -> Path | None:
     from greenapi.season1 import Season1NotFoundError, season1_root
 
@@ -474,6 +567,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _serve(args)
     if args.command == "prefetch":
         return _prefetch(args)
+    if args.command == "init":
+        return _init(args)
+    if args.command == "demo":
+        return _demo(args)
     if args.command in ("doctor", "clean"):
         config = _read_config(args)
         if config is None:

@@ -211,11 +211,11 @@ def make_handler(store: Store, dependencies: Dependencies) -> type[BaseHTTPReque
                     status = store.read_status(segments[1])
                     if status is None:
                         return self.problem(404, "devis inconnu")
-                    return self.reply(200, status, cache="no-store")
+                    return self.reply(200, only_fields(status, query.get("fields")), cache="no-store")
                 if len(segments) == 3 and segments[0] == "devis" and segments[2] == "synthese":
                     return self.summary(segments[1], query)
                 if len(segments) == 3 and segments[0] == "devis" and segments[2] == "evenements":
-                    return self.events(segments[1])
+                    return self.events(segments[1], query.get("fields"))
                 return self.problem(404, "ressource inconnue")
             except (urllib.error.URLError, OSError, ValueError) as error:
                 return self.problem(502, f"dépendance en échec : {error}")
@@ -304,7 +304,7 @@ def make_handler(store: Store, dependencies: Dependencies) -> type[BaseHTTPReque
             }
             return self.reply(200, only_fields(value, query.get("fields")), etag=True)
 
-        def events(self, quote_id: str) -> None:
+        def events(self, quote_id: str, fields: str | None = None) -> None:
             if quote_id not in store.quotes:
                 return self.problem(404, "devis inconnu")
             self.send_response(200)
@@ -315,7 +315,7 @@ def make_handler(store: Store, dependencies: Dependencies) -> type[BaseHTTPReque
             self.close_connection = True
             while True:
                 status = store.read_status(quote_id)
-                event = f"event: statut\ndata: {json.dumps(status)}\n\n".encode("utf-8")
+                event = f"event: statut\ndata: {json.dumps(only_fields(status, fields))}\n\n".encode("utf-8")
                 self.wfile.write(event)
                 self.wfile.flush()
                 if status["statut"] == "PRET":

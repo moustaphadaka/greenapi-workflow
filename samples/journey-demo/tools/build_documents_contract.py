@@ -58,7 +58,11 @@ def example() -> dict:
     }
 
 
+FIELDS = ("statut", "niveauRisque", "bonusMalus")
+
+
 def contract() -> dict:
+    full = example()
     return {
         "openapi": "3.0.3",
         "info": {
@@ -83,20 +87,37 @@ def contract() -> dict:
                             "in": "path",
                             "required": True,
                             "schema": {"type": "string"},
-                            "examples": {"DOS-4242": {"value": "DOS-4242"}},
-                        }
+                            "examples": {"DOS-4242": {"value": "DOS-4242"}, "DOS-4242-fields": {"value": "DOS-4242"}},
+                        },
+                        {
+                            "name": "fields",
+                            "in": "query",
+                            "required": False,
+                            "description": "Champs à retourner, séparés par des virgules (DE08).",
+                            "schema": {"type": "string"},
+                            "examples": {"DOS-4242-fields": {"value": ",".join(FIELDS)}},
+                        },
                     ],
                     "responses": {
                         "200": {
-                            "description": "Dossier et pièces",
+                            "description": "Dossier et pièces (ou les seuls champs demandés)",
                             "headers": {
-                                "ETag": {"schema": {"type": "string"}, "examples": {"DOS-4242": {"value": '"dossier-DOS-4242-v12"'}}},
-                                "Cache-Control": {"schema": {"type": "string"}, "examples": {"DOS-4242": {"value": "max-age=120"}}},
+                                "ETag": {"schema": {"type": "string"}, "examples": {
+                                    "DOS-4242": {"value": '"dossier-DOS-4242-v12"'},
+                                    "DOS-4242-fields": {"value": '"dossier-DOS-4242-v12-fields"'},
+                                }},
+                                "Cache-Control": {"schema": {"type": "string"}, "examples": {
+                                    "DOS-4242": {"value": "max-age=120"},
+                                    "DOS-4242-fields": {"value": "max-age=120"},
+                                }},
                             },
                             "content": {
                                 "application/json": {
                                     "schema": {"$ref": "#/components/schemas/Dossier"},
-                                    "examples": {"DOS-4242": {"value": example()}},
+                                    "examples": {
+                                        "DOS-4242": {"value": full},
+                                        "DOS-4242-fields": {"value": {name: full[name] for name in FIELDS}},
+                                    },
                                 }
                             },
                         },
@@ -109,7 +130,7 @@ def contract() -> dict:
             "schemas": {
                 "Dossier": {
                     "type": "object",
-                    "required": ["dossierId", "statut"],
+                    "required": ["statut"],
                     "properties": {
                         "dossierId": {"type": "string"},
                         "titulaire": {"type": "string"},

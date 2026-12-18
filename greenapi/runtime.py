@@ -398,7 +398,8 @@ class Runtime:
                 endpoint=collector,
                 service=str(self.config["project"]["name"]),
                 run_id=self.run_id,
-                existing_java_tool_options=(start.get("env") or {}).get("JAVA_TOOL_OPTIONS"),
+                existing_java_tool_options=(start.get("env") or {}).get("JAVA_TOOL_OPTIONS")
+                or self.environment.get("JAVA_TOOL_OPTIONS"),
             )
         self.agent_env = agent_env
         wiring = TargetWiring(
