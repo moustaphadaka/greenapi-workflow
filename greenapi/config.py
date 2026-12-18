@@ -20,7 +20,7 @@ PROFILES: dict[str, dict[str, Any]] = {
     "lab": {"safety": {"keep_recordings": True}},
 }
 PATH_KEYS = frozenset(
-    {"openapi", "contract", "arazzo", "inputs", "har", "dir", "baseline"}
+    {"openapi", "contract", "arazzo", "inputs", "har", "dir", "baseline", "adr_dir"}
 )
 ENV_PREFIX = "GREENAPI_"
 
@@ -53,14 +53,25 @@ DEFAULTS: dict[str, Any] = {
         "simulate": True,
         "gate": True,
     },
-    "endpoints": {"min_score": None, "repeat": 3},
+    "endpoints": {"min_score": None, "repeat": 3, "spec_only": False, "adr_dir": None},
     "services": {
         "runtime": "auto",
-        "microcks": {"mode": "auto", "url": None, "allow_import_on_named": False},
+        "microcks": {
+            "mode": "auto",
+            "url": None,
+            "allow_import_on_named": False,
+            "flush_delay_s": 3,
+        },
         "collector": {"mode": "auto"},
         "ports": {},
     },
-    "analysis": {"min_confidence": "high", "signals": {}},
+    "analysis": {
+        "min_confidence": "high",
+        "signals": {},
+        "disabled": [],
+        "min_value_length": 4,
+        "min_link_confidence": "medium",
+    },
     "methodology": {
         "network_kwh_per_gb": {},
         "server_power_w": {},

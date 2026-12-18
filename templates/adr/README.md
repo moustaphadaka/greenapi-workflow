@@ -1,6 +1,6 @@
 # ADR template
 
-Cette bibliothèque fournit **10 Architecture Decision Records** (format MADR)
+Cette bibliothèque fournit **12 Architecture Decision Records** (format MADR)
 prêts à copier dans `docs/adr/` de votre projet. Chaque ADR contient un
 front-matter YAML **vérifiable automatiquement** par
 `scripts/adr_rules.py`.
@@ -42,8 +42,21 @@ verifies:                   # ⇐ vérifications automatiques
 | `endpoint_returns_status` | `path` (glob), `status` (int)                | Endpoint documenté avec ce status (ex: 429 pour US07) |
 | `response_header_present` | `path` (glob), `header` (nom)                | En-tête observé au runtime sur ≥ 1 hit |
 | `has_health_endpoint`   | `paths` (liste, def. `/health,/actuator/health,/metrics`) | ≥ 1 endpoint santé exposé |
+| `journey_budget`        | `journey` (id ou `*`), `max_calls`, `max_wire_kb`, `max_latency_ms`, `max_carbon_g`, `forbid` (liste), `min_confidence` (def. `high`) | Budget du parcours d'après `journeys-report.json` de greenapi ; *non vérifié* sans données de parcours |
 
 Les checkers **`iac_signal`** et **`dependency_present`** nécessitent
 `--source-dir`. Les autres fonctionnent avec la spec OpenAPI et les
 mesures runtime déjà collectées.
 
+Le checker **`journey_budget`** lit le rapport de parcours de `greenapi`
+(`greenapi gate`, ou `python scripts/adr_rules.py --journeys
+journeys-report.json`). Sans ce rapport (analyseur saison 1 seul), la
+vérification est *non vérifiée* : l'ADR est compté comme ignoré
+(`skipped: true`), ni réussi ni échoué.
+
+## ADR de parcours (greenapi)
+
+| ADR | Titre | Vérification |
+|-----|-------|--------------|
+| `0011-journey-budget.md` | Budget de parcours (appels, octets, signaux interdits) | `journey_budget` |
+| `0012-batch-calls-us05.md` | Appels groupés plutôt qu'un appel par élément (US05) | `journey_budget` avec `forbid: [n_plus_one]` |

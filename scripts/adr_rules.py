@@ -206,6 +206,9 @@ class AdrCheckResult:
     reason: str = ""
     evidence: list[dict] = field(default_factory=list)
     params: dict = field(default_factory=dict)
+    # False when the check could not run (for example journey_budget without
+    # journey data): such a check decides neither ``ok`` nor a failure.
+    verified: bool = True
 
 
 @dataclass
@@ -218,6 +221,7 @@ class AdrResult:
     checks: list[AdrCheckResult] = field(default_factory=list)
     skipped: bool = False
     ok: bool = True
+    skip_reason: str = ""
 
     @property
     def failed_checks(self) -> list[AdrCheckResult]:
@@ -510,6 +514,62 @@ def _check_has_health_endpoint(spec, ctx, **params) -> AdrCheckResult:
                  + [{"kind": "runtime", "value": h} for h in runtime_hits[:3]])
 
 
+_CONFIDENCE = {"low": 0, "medium": 1, "high": 2}
+
+
+def _check_journey_budget(spec, ctx, **params) -> AdrCheckResult:
+    """Budget of a journey from the greenapi journeys report (``journeys`` context).
+
+    Parameters: ``journey`` (id, or ``*`` for every journey), ``max_calls``,
+    ``max_wire_kb``, ``max_latency_ms``, ``max_carbon_g`` (high bound),
+    ``forbid`` (signal kinds) and ``min_confidence`` (default ``high``).
+    Without journey data the check is not verified rather than failed.
+    """
+    report = ctx.get("journeys")
+    wanted = str(params.get("journey") or "*")
+    if not isinstance(report, dict):
+        return AdrCheckResult(
+            kind="journey_budget", ok=True, verified=False, params=params,
+            reason="Non vérifié : aucune donnée de parcours (rapport greenapi absent)")
+    journeys = [j for j in report.get("journeys") or []
+                if isinstance(j, dict) and (wanted == "*" or j.get("id") == wanted)]
+    if not journeys:
+        return AdrCheckResult(
+            kind="journey_budget", ok=True, verified=False, params=params,
+            reason=f"Non vérifié : parcours `{wanted}` absent du rapport greenapi")
+    minimum = _CONFIDENCE.get(str(params.get("min_confidence") or "high"), 2)
+    failures: list[str] = []
+    evidence: list[dict] = []
+    for journey in journeys:
+        metrics = journey.get("metrics") or {}
+        calls = (metrics.get("external_calls") or 0) + (metrics.get("internal_calls") or 0)
+        values = {
+            "max_calls": calls,
+            "max_wire_kb": round((metrics.get("wire_bytes") or 0) / 1000.0, 3),
+            "max_latency_ms": metrics.get("latency_ms"),
+            "max_carbon_g": ((journey.get("footprint") or {}).get("carbon_g") or {}).get("high"),
+        }
+        for rule, actual in values.items():
+            limit = params.get(rule)
+            if limit is None:
+                continue
+            evidence.append({"kind": "journey", "value": f"{journey.get('id')} {rule}={actual} (limite {limit})"})
+            if actual is not None and actual > limit:
+                failures.append(f"{journey.get('id')}: {rule} {actual} > {limit}")
+        forbidden = set(params.get("forbid") or [])
+        found = sorted({
+            s.get("kind") for s in journey.get("signals") or []
+            if s.get("kind") in forbidden and _CONFIDENCE.get(s.get("confidence"), 0) >= minimum
+        })
+        if found:
+            failures.append(f"{journey.get('id')}: signaux interdits {', '.join(found)}")
+        if journey.get("status") == "failed":
+            failures.append(f"{journey.get('id')}: parcours en échec ({journey.get('reason')})")
+    return AdrCheckResult(
+        kind="journey_budget", ok=not failures, params=params, evidence=evidence[:10],
+        reason="; ".join(failures) if failures else f"Budget respecté ({len(journeys)} parcours)")
+
+
 CHECKERS: dict[str, Callable] = {
     "has_pagination_params":   _check_has_pagination_params,
     "sse_endpoint":            _check_sse_endpoint,
@@ -521,6 +581,7 @@ CHECKERS: dict[str, Callable] = {
     "endpoint_returns_status": _check_endpoint_returns_status,
     "response_header_present": _check_response_header_present,
     "has_health_endpoint":     _check_has_health_endpoint,
+    "journey_budget":          _check_journey_budget,
 }
 
 
@@ -551,6 +612,7 @@ def evaluate_adrs(
     source_dir: str | None = None,
     scanned_files: list | None = None,
     iac_signals: list | None = None,
+    journeys: dict | None = None,
 ) -> dict:
     """Run every ADR checker and return a dashboard-ready report."""
     adr_files = _discover_adrs(adr_dir)
@@ -561,6 +623,7 @@ def evaluate_adrs(
         "source_dir": source_dir,
         "scanned_files": scanned_files or [],
         "iac_signals": iac_signals or [],
+        "journeys": journeys,
     }
 
     results: list[AdrResult] = []
@@ -613,7 +676,12 @@ def evaluate_adrs(
                                      reason=f"checker crash: {e}", params=params)
             r.checks.append(res)
 
-        r.ok = all(c.ok for c in r.checks)
+        verifiable = [c for c in r.checks if c.verified]
+        if r.checks and not verifiable:
+            # Every check is not verified: neither passed nor failed.
+            r.skipped = True
+            r.skip_reason = "; ".join(c.reason for c in r.checks)
+        r.ok = all(c.ok for c in verifiable)
         results.append(r)
 
     accepted = [r for r in results if not r.skipped]
@@ -630,15 +698,23 @@ def evaluate_adrs(
             "score_pct": round(100 * len(passed) / max(1, len(accepted)), 1),
         },
         "adr_dir": adr_dir,
-        "results": [
-            {
-                **asdict(r),
-                "checks": [asdict(c) for c in r.checks],
-            }
-            for r in results
-        ],
+        "results": [_result_dict(r) for r in results],
     }
     return report
+
+
+def _check_dict(check: AdrCheckResult) -> dict:
+    data = asdict(check)
+    if data.get("verified", True):
+        data.pop("verified", None)  # unchanged output for verifiable checks
+    return data
+
+
+def _result_dict(result: AdrResult) -> dict:
+    data = {**asdict(result), "checks": [_check_dict(c) for c in result.checks]}
+    if not data.get("skip_reason"):
+        data.pop("skip_reason", None)  # unchanged output when nothing was left unverified
+    return data
 
 
 # ---------------------------------------------------------------------------
@@ -652,10 +728,12 @@ def _cli(argv: list[str]) -> int:
     p.add_argument("--spec", required=True, help="Path to a merged OpenAPI JSON spec")
     p.add_argument("--fail-on-violation", action="store_true")
     p.add_argument("--out", default="", help="Write JSON report to file")
+    p.add_argument("--journeys", default="", help="greenapi journeys-report.json for journey_budget checks")
     args = p.parse_args(argv)
 
     spec = json.loads(Path(args.spec).read_text(encoding="utf-8"))
-    report = evaluate_adrs(adr_dir=args.adr_dir, spec=spec)
+    journeys = json.loads(Path(args.journeys).read_text(encoding="utf-8")) if args.journeys else None
+    report = evaluate_adrs(adr_dir=args.adr_dir, spec=spec, journeys=journeys)
     text = json.dumps(report, indent=2, ensure_ascii=False)
     if args.out:
         Path(args.out).write_text(text, encoding="utf-8")
