@@ -273,8 +273,14 @@ class ExportTests(unittest.TestCase):
         with self.subTest("digest not recorded"):
             code, _, err = run()
             self.assertEqual(code, 3)
-            self.assertIn(f"the dry-run digest {digest} is not in", err)
-        record.write_text(f"# changes\n\nApproved export list, digest {digest}\n", encoding="utf-8")
+            self.assertIn(f"the dry-run digest {digest} is not approved in", err)
+        with self.subTest("a digest without who and when approves nothing"):
+            record.write_text(f"# changes\n\n| dry run | 3 files, digest `{digest}` |\n"
+                              f"Approved export digest {digest}\n", encoding="utf-8")
+            code, _, err = run()
+            self.assertEqual(code, 3)
+            self.assertIn(f"Approved export digest {digest} by <who> on <YYYY-MM-DD>", err)
+        record.write_text(f"# changes\n\n* Approved export digest `{digest}` by tester on 2027-01-15\n", encoding="utf-8")
         with self.subTest("scanner missing"):
             code, _, err = run(environment_path=str(Path(shutil.which("git")).parent))
             self.assertEqual(code, 3)
@@ -316,7 +322,8 @@ class ExportTests(unittest.TestCase):
             exporter.main(["--root", str(self.repo.root)], stdout=out_text, stderr=io.StringIO())
             main_digest = out_text.getvalue().split("digest ")[1].strip()
             branch_selection = exporter.select(self.repo.root, yaml.safe_load((self.repo.root / "publish/manifest.yaml").read_text()), "lab-step-1")
-            record.write_text(f"approved {digest}\napproved {main_digest}\napproved {branch_selection.digest()}\n", encoding="utf-8")
+            record.write_text("".join(f"Approved export digest {value} by tester on 2027-03-15\n"
+                                      for value in (digest, main_digest, branch_selection.digest())), encoding="utf-8")
             code, out, err = run(push[:-1] + ("v1.1.0",))
             self.assertEqual(code, 0, err)
             second = _git(remote, "rev-parse", "refs/heads/main")
@@ -326,6 +333,17 @@ class ExportTests(unittest.TestCase):
             lab = _git(remote, "rev-parse", "refs/heads/lab/step-1")
             self.assertIn("return 0", _git(remote, "show", f"{lab}:greenapi/core.py"))
             self.assertEqual(_git(remote, "rev-list", "--count", lab), "1")
+
+
+class ApprovalTests(unittest.TestCase):
+    def test_only_lines_naming_who_and_when_approve(self):
+        digest = "ab" * 32
+        self.assertEqual(exporter.approved_digests(f"Approved export digest {digest} by A. Reviewer on 2027-01-15"), {digest})
+        self.assertEqual(exporter.approved_digests(f"* approved export digest: `{digest}` by tester on 2027-01-15."), {digest})
+        for text in (f"digest {digest}", f"Approved export digest {digest}", f"Approved export digest {digest} by tester",
+                     f"Not approved: export digest {digest} by tester on 2027-01-15", f"Approved export digest {digest[:-1]} by x on 2027-01-15"):
+            with self.subTest(text=text):
+                self.assertEqual(exporter.approved_digests(text), set())
 
 
 class GlobTests(unittest.TestCase):

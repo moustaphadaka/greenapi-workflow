@@ -14,8 +14,10 @@ allow-list of publish/manifest.yaml, never with this repository's history:
 Every run refuses the export when an allow-listed path is missing, when a
 deny-listed path or string (internal documents, hosts, organisations,
 internal-only options) is found, or when the built-in secret patterns match.
-The push also needs --confirm, the dry-run digest written in the changes
-record named by --record (the approval of the list), a clean run of the
+The push also needs --confirm, the approval of the dry-run list in the
+changes record named by --record, as a line
+  Approved export digest <digest> by <who> on <YYYY-MM-DD>
+(the digest alone, for example a pasted dry-run result, is not an approval), a clean run of the
 pinned secrets scanner (gitleaks, by digest from versions.lock.json, or a
 local binary of the pinned version with --scanner binary) and the confirmed
 licence reading in the manifest (P03-T01). It never forces a push: the new
@@ -284,6 +286,18 @@ def check_licence(manifest: dict) -> None:
         )
 
 
+# An approval names the digest, who approved it and when; a digest written anywhere else
+# in the record (for example a pasted dry-run result) approves nothing.
+APPROVAL = re.compile(
+    r"^[\s>*-]*approved export digest:?\s+`?(?P<digest>[0-9a-f]{64})`?\s+by\s+(?P<by>\S.*?)\s+on\s+(?P<date>\d{4}-\d{2}-\d{2})\b",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def approved_digests(text: str) -> set[str]:
+    return {match["digest"].lower() for match in APPROVAL.finditer(text)}
+
+
 def check_record(record: Path | None, digests: list[str]) -> None:
     if record is None:
         raise ExportError(EXIT_REFUSED, "--record must name the changes record holding the approved dry-run digest")
@@ -291,11 +305,13 @@ def check_record(record: Path | None, digests: list[str]) -> None:
         text = record.read_text(encoding="utf-8")
     except OSError as error:
         raise ExportError(EXIT_REFUSED, f"cannot read the changes record {record}: {error}") from error
+    approved = approved_digests(text)
     for digest in digests:
-        if digest not in text:
+        if digest not in approved:
             raise ExportError(
                 EXIT_REFUSED,
-                f"the dry-run digest {digest} is not in {record}: review the dry-run list and record its approval first",
+                f"the dry-run digest {digest} is not approved in {record}: review the dry-run list, then add the line "
+                f"'Approved export digest {digest} by <who> on <YYYY-MM-DD>'",
             )
 
 
